@@ -44,6 +44,6 @@ test.describe('data-backed and regulated utilities wave', () => {
     await page.getByRole('button', { name: 'Calculate' }).click();
     await expect(page.getByText('12 USD', { exact: true })).toBeVisible();
     await expect(page.getByText('Manual rate · 1 INR = 0.012 USD', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Fetch dated ECB reference quote' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Fetch live rate' })).toBeVisible();
   });
 });

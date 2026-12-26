@@ -207,7 +207,7 @@ function ResultView({ kind, result }: { kind: RegulatedUtilityKind; result: Regu
     <ResultPanel
       label="Converted amount"
       value={`${formatIndianNumber(currency.convertedAmount)} ${currency.toCurrency}`}
-      detail={`${currency.quoteSource === 'manual' ? 'Manual rate' : 'ECB reference'} · 1 ${currency.fromCurrency} = ${currency.rate} ${currency.toCurrency}`}
+      detail={`${currency.quoteSource === 'manual' ? 'Manual rate' : currency.quoteSource} · 1 ${currency.fromCurrency} = ${currency.rate} ${currency.toCurrency}`}
     >
       <dl className="result-breakdown">
         <div>
@@ -220,14 +220,8 @@ function ResultView({ kind, result }: { kind: RegulatedUtilityKind; result: Regu
             {currency.stale
               ? 'Stale — refresh or enter a current manual rate'
               : currency.fallback
-                ? 'Manual fallback'
-                : 'Current for this session'}
-          </dd>
-        </div>
-        <div>
-          <dt>Rate/cache type</dt>
-          <dd>
-            {currency.rateType} · {currency.cacheState}
+                ? 'Manual rate'
+                : 'Live daily reference'}
           </dd>
         </div>
       </dl>
@@ -733,7 +727,7 @@ export function RegulatedUtilityForm({ kind, tool }: RegulatedUtilityFormProps) 
       trackEvent('tool_completed', { toolId: tool.id });
     } catch (error) {
       const raw =
-        error instanceof Error ? error.message : 'The ECB quote could not be loaded. Enter a manual rate.';
+        error instanceof Error ? error.message : 'The live rate could not be loaded. Enter a manual rate.';
       setQuoteError(/[.!?]$/.test(raw.trim()) ? raw.trim() : `${raw.trim()}.`);
     } finally {
       setIsFetchingQuote(false);
@@ -764,11 +758,11 @@ export function RegulatedUtilityForm({ kind, tool }: RegulatedUtilityFormProps) 
           {isCurrency ? (
             <div className="button-row">
               <Button type="button" variant="secondary" onClick={requestQuote} disabled={isFetchingQuote}>
-                {isFetchingQuote ? 'Loading ECB quote…' : 'Fetch dated ECB reference quote'}
+                {isFetchingQuote ? 'Fetching live rate…' : 'Fetch live rate'}
               </Button>
               <p className="field__help">
-                This explicit action requests only a dated reference rate. A failed request never reuses an
-                old quote silently.
+                Uses free daily reference rates from Frankfurter (with ExchangeRate-API fallback). Your amount
+                stays in this browser.
               </p>
             </div>
           ) : null}
@@ -803,7 +797,7 @@ export function RegulatedUtilityForm({ kind, tool }: RegulatedUtilityFormProps) 
               </div>
               <span className="result-status">Live · reference</span>
             </div>
-            <CommonPolicyNote result={result} />
+            {isCurrency && quote ? null : <CommonPolicyNote result={result} />}
             <ResultView kind={kind} result={result} />
           </>
         ) : (

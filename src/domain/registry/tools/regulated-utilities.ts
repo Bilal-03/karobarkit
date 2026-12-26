@@ -130,7 +130,7 @@ const ecbSource: SourceReference = {
 const localPrivacy =
   'Inputs and bundled policy data stay in this browser. They are not sent to analytics, a backend, a URL or a log, and are not saved by default.';
 const networkPrivacy =
-  'Manual inputs stay in this browser. An explicit quote action may request a dated ECB reference rate; no entered amount, identity or business record is sent.';
+  'Manual inputs stay in this browser. Clicking Fetch live rate requests a dated rate via KarobarKit’s /api/fx-rate proxy from Frankfurter (central banks, with ExchangeRate-API as fallback); no entered amount, identity or business record is sent.';
 
 type RegulatedUi = Extract<ToolUiAdapter, { adapter: 'regulated-utility' }>;
 
@@ -485,10 +485,10 @@ export const currencyConverterTool = createRegulatedTool<CurrencyInput, Currency
   category: 'finance',
   categoryLabel: 'Finance',
   secondaryCategories: [],
-  tags: ['currency', 'exchange rate', 'fx', 'converter', 'ecb'],
+  tags: ['currency', 'exchange rate', 'fx', 'converter', 'live rate'],
   searchTerms: ['currency converter', 'inr usd converter', 'exchange rate calculator'],
   summary:
-    'Convert supported currencies using an explicit manual rate or a user-triggered dated ECB reference quote.',
+    'Convert supported currencies using a live dated reference rate (Frankfurter with ExchangeRate-API fallback) or a manual rate.',
   riskTier: 'C',
   method:
     'Multiply the amount by a clearly labelled rate, retaining quote source, date, stale state and manual fallback.',
@@ -501,16 +501,16 @@ export const currencyConverterTool = createRegulatedTool<CurrencyInput, Currency
   calculate: (input) => calculateCurrencyConversion(input),
   renderResult: (result) => `${formatIndianNumber(result.convertedAmount)} ${result.toCurrency}`,
   limitations: [
-    'ECB reference rates are informational and may differ from bank, card, remittance or settlement rates.',
+    'Reference rates from Frankfurter (central banks) and ExchangeRate-API are informational and may differ from bank, card, remittance or settlement rates.',
     'Network failure does not silently reuse an old quote; manual fallback is explicit.',
   ],
   seoTitle: 'Currency Converter with Dated Reference Rates | KarobarKit',
   seoDescription:
-    'Convert supported currencies with a manual fallback or dated ECB reference quote and stale state.',
+    'Convert supported currencies with a live dated reference rate (Frankfurter and ExchangeRate-API fallback) or manual override.',
   relatedToolIds: ['emi-calculator', 'fd-calculator'],
   howToUse: [
     'Enter an amount and choose source and target currencies.',
-    'Use the explicit quote action or enter a current manual rate.',
+    'Click Fetch live rate or enter a current manual rate.',
     'Review quote source, date and stale status before using the illustration.',
   ],
   formula: 'Converted amount = amount × quoted or manual rate',
@@ -523,7 +523,8 @@ export const currencyConverterTool = createRegulatedTool<CurrencyInput, Currency
   faqs: [
     {
       question: 'Is the rate real-time?',
-      answer: 'No guarantee is made. A quote is shown with its ECB date, and manual rates are supported.',
+      answer:
+        'Rates are fetched on demand from Frankfurter (central bank reference rates, cached up to 1 hour) with ExchangeRate-API as fallback. Each quote shows its source and date, and manual rates are always supported.',
     },
   ],
   sources: [ecbSource],

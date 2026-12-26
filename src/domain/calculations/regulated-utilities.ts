@@ -585,10 +585,33 @@ export interface CurrencyInput {
   manualRate: string;
 }
 
+export type CurrencyQuoteSource = 'ECB reference' | 'Frankfurter (central banks)' | 'ExchangeRate-API';
+
+const approvedFxSourceHosts = [
+  'ecb.europa.eu',
+  'data.ecb.europa.eu',
+  'frankfurter.dev',
+  'api.frankfurter.dev',
+  'open.er-api.com',
+] as const;
+
+function isApprovedFxSourceUrl(value: string) {
+  if (isApprovedOfficialPolicyUrl(value)) return true;
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === 'https:' &&
+      approvedFxSourceHosts.some((host) => url.hostname === host || url.hostname.endsWith(`.${host}`))
+    );
+  } catch {
+    return false;
+  }
+}
+
 export interface CurrencyQuote {
   rate: string;
   quotedOn: string;
-  source: 'ECB reference';
+  source: CurrencyQuoteSource;
   rateType: 'reference';
   cacheState: 'not-cached';
   sourceUrl: string;
@@ -600,7 +623,7 @@ export interface CurrencyResult extends RegulatedResultBase {
   toCurrency: SupportedCurrencyCode;
   rate: string;
   convertedAmount: string;
-  quoteSource: 'manual' | 'ECB reference';
+  quoteSource: 'manual' | CurrencyQuoteSource;
   rateType: 'manual' | 'reference';
   cacheState: 'not-cached';
   quotedOn: string | null;
@@ -629,8 +652,8 @@ export function calculateCurrencyConversion(
   const value = validated(currencyInputSchema, input);
   const amount = positive(value.amount, 'Amount');
   const policy = policyBase('currency', today);
-  if (quote && !isApprovedOfficialPolicyUrl(quote.sourceUrl)) {
-    throw new Error('The supplied quote source is not an approved official source.');
+  if (quote && !isApprovedFxSourceUrl(quote.sourceUrl)) {
+    throw new Error('The supplied quote source is not an approved exchange-rate source.');
   }
   if (quote && !isIsoDate(quote.quotedOn)) {
     throw new Error('The supplied quote date is invalid.');
@@ -649,7 +672,7 @@ export function calculateCurrencyConversion(
     toCurrency: value.toCurrency,
     rate: decimalToString(rate),
     convertedAmount: decimalToString(amount.times(rate)),
-    quoteSource: quote ? 'ECB reference' : 'manual',
+    quoteSource: quote ? quote.source : 'manual',
     rateType: quote ? 'reference' : 'manual',
     cacheState: 'not-cached',
     quotedOn,

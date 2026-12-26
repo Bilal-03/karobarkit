@@ -39,9 +39,9 @@ export default function PrivacyPage() {
           <h2>Two tools that use our server</h2>
           <ul>
             <li>
-              <strong>Currency Converter (/api/fx-rate):</strong> when you request an ECB reference rate, our
-              server fetches public exchange-rate CSV data from the European Central Bank for the selected
-              currency pair only. Your entered amount is never sent.
+              <strong>Currency Converter (/api/fx-rate):</strong> when you fetch a live rate, our server
+              requests a free public daily reference rate from Frankfurter (with ExchangeRate-API fallback)
+              for the selected currency pair only. Your entered amount is never sent.
             </li>
             <li>
               <strong>Business Name Assistant (/api/ai/assist):</strong> only after you tick the consent

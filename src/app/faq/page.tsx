@@ -20,7 +20,7 @@ const faqs: FaqItem[] = [
   {
     question: 'Are my numbers and documents uploaded?',
     answer:
-      'No. Calculators, QR generators, image/PDF utilities and document generators run directly in your browser. Only the Business Name Assistant sends your brief to an AI provider after you tick the consent checkbox, and the Currency Converter asks our server for a public ECB reference rate.',
+      'No. Calculators, QR generators, image/PDF utilities and document generators run directly in your browser. Only the Business Name Assistant sends your brief to an AI provider after you tick the consent checkbox, and the Currency Converter asks our server for a free public exchange rate when you click Fetch live rate.',
   },
   {
     question: 'How many tools are included?',

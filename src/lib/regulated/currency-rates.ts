@@ -9,11 +9,10 @@ export async function fetchEcbReferenceQuote(
     return {
       rate: '1',
       quotedOn: today,
-      source: 'ECB reference',
+      source: 'Frankfurter (central banks)',
       rateType: 'reference',
       cacheState: 'not-cached',
-      sourceUrl:
-        'https://data.ecb.europa.eu/key-figures/ecb-interest-rates-and-exchange-rates/exchange-rates',
+      sourceUrl: 'https://frankfurter.dev/',
     };
   }
   const controller = new AbortController();
@@ -40,7 +39,7 @@ export async function fetchEcbReferenceQuote(
     };
   } catch (error) {
     if (error instanceof Error && (error.name === 'AbortError' || /abort/i.test(error.message))) {
-      throw new Error('The ECB exchange-rate service took too long to respond.');
+      throw new Error('The live exchange-rate service took too long to respond.');
     }
     throw error;
   } finally {

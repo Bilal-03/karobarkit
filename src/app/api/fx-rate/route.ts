@@ -8,50 +8,68 @@ import {
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const ECB_API_BASE = 'https://data-api.ecb.europa.eu/service/data/EXR/D';
-
 function isSupportedCurrency(value: string | null): value is SupportedCurrencyCode {
   return Boolean(value && supportedCurrencyCodes.includes(value as SupportedCurrencyCode));
 }
 
-function parseEcbCsv(value: string, today: string) {
-  const lines = value.trim().split(/\r?\n/u).filter(Boolean);
-  if (lines.length < 2) throw new Error('The ECB response did not contain a reference quote.');
-  const headers = lines[0]?.split(',').map((header) => header.trim()) ?? [];
-  const valueIndex = headers.indexOf('OBS_VALUE');
-  const dateIndex = headers.indexOf('TIME_PERIOD');
-  if (valueIndex < 0 || dateIndex < 0) throw new Error('The ECB response format was not recognised.');
-  const observations = lines
-    .slice(1)
-    .map((line) => line.split(',').map((item) => item.trim()))
-    .map((row) => ({ rate: Number(row[valueIndex]), quotedOn: row[dateIndex] ?? '' }))
-    .filter(
-      (row) =>
-        Number.isFinite(row.rate) &&
-        row.rate > 0 &&
-        /^\d{4}-\d{2}-\d{2}$/u.test(row.quotedOn) &&
-        row.quotedOn <= today,
-    );
-  if (!observations.length) {
-    throw new Error('The ECB response did not contain a valid dated quote.');
-  }
-  return observations;
+function isIsoDate(value: unknown): value is string {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/u.test(value);
 }
 
-async function fetchPerEuro(currency: SupportedCurrencyCode, today: string, signal: AbortSignal) {
-  if (currency === 'EUR') return [{ rate: 1, quotedOn: today }];
-  const start = new Date(`${today}T00:00:00Z`);
-  start.setUTCDate(start.getUTCDate() - 10);
-  const url = `${ECB_API_BASE}.${currency}.EUR.SP00.A?format=csvdata&startPeriod=${start
-    .toISOString()
-    .slice(0, 10)}&endPeriod=${today}`;
-  const response = await fetch(url, {
-    signal,
-    headers: { Accept: 'text/csv' },
-    next: { revalidate: 3600 },
-  });
-  if (!response.ok) throw new Error(`ECB quote request failed with HTTP ${response.status}.`);
-  return parseEcbCsv(await response.text(), today);
+async function fetchJsonWithTimeout(url: string, timeoutMs = 4_000) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, {
+      signal: controller.signal,
+      headers: { Accept: 'application/json' },
+      next: { revalidate: 3600 },
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return (await response.json()) as Record<string, unknown>;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function fetchFrankfurterRate(from: SupportedCurrencyCode, to: SupportedCurrencyCode) {
+  const body = await fetchJsonWithTimeout(`https://api.frankfurter.dev/v2/rate/${from}/${to}`);
+  const rate = typeof body.rate === 'number' ? body.rate : Number(body.rate);
+  if (!Number.isFinite(rate) || rate <= 0 || !isIsoDate(body.date)) {
+    throw new Error('Unexpected Frankfurter response.');
+  }
+  return {
+    rate: String(rate),
+    quotedOn: body.date,
+    source: 'Frankfurter (central banks)' as const,
+    rateType: 'reference' as const,
+    cacheState: 'not-cached' as const,
+    sourceUrl: 'https://frankfurter.dev/',
+  };
+}
+
+async function fetchOpenExchangeRate(from: SupportedCurrencyCode, to: SupportedCurrencyCode) {
+  const body = await fetchJsonWithTimeout(`https://open.er-api.com/v6/latest/${from}`);
+  const rates = body.rates && typeof body.rates === 'object' ? (body.rates as Record<string, unknown>) : null;
+  const rawRate = rates?.[to];
+  const rate = typeof rawRate === 'number' ? rawRate : Number(rawRate);
+  if (body.result !== 'success' || !Number.isFinite(rate) || rate <= 0) {
+    throw new Error('Unexpected ExchangeRate-API response.');
+  }
+  const parsedDate =
+    typeof body.time_last_update_utc === 'string' ? new Date(body.time_last_update_utc) : null;
+  const quotedOn =
+    parsedDate && !Number.isNaN(parsedDate.getTime())
+      ? parsedDate.toISOString().slice(0, 10)
+      : new Date().toISOString().slice(0, 10);
+  return {
+    rate: String(rate),
+    quotedOn,
+    source: 'ExchangeRate-API' as const,
+    rateType: 'reference' as const,
+    cacheState: 'not-cached' as const,
+    sourceUrl: 'https://open.er-api.com/',
+  };
 }
 
 export async function GET(request: NextRequest) {
@@ -70,60 +88,33 @@ export async function GET(request: NextRequest) {
         ok: true,
         rate: '1',
         quotedOn: today,
-        source: 'ECB reference',
+        source: 'Frankfurter (central banks)',
         rateType: 'reference',
         cacheState: 'not-cached',
-        sourceUrl:
-          'https://data.ecb.europa.eu/key-figures/ecb-interest-rates-and-exchange-rates/exchange-rates',
+        sourceUrl: 'https://frankfurter.dev/',
       },
       { headers: { 'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400' } },
     );
   }
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 5_500);
+
   try {
-    const [fromObs, toObs] = await Promise.all([
-      fetchPerEuro(from, today, controller.signal),
-      fetchPerEuro(to, today, controller.signal),
-    ]);
-    const sharedDates =
-      from === 'EUR'
-        ? toObs.map((item) => item.quotedOn)
-        : to === 'EUR'
-          ? fromObs.map((item) => item.quotedOn)
-          : fromObs
-              .map((item) => item.quotedOn)
-              .filter((date) => toObs.some((item) => item.quotedOn === date));
-    const quotedOn = sharedDates.sort().at(-1);
-    if (!quotedOn) throw new Error('No common dated ECB observation was available.');
-    const fromRate = from === 'EUR' ? 1 : fromObs.find((item) => item.quotedOn === quotedOn)?.rate;
-    const toRate = to === 'EUR' ? 1 : toObs.find((item) => item.quotedOn === quotedOn)?.rate;
-    if (!fromRate || !toRate) throw new Error('No common dated ECB observation was available.');
+    const quote = await fetchFrankfurterRate(from, to);
     return Response.json(
-      {
-        ok: true,
-        rate: String(toRate / fromRate),
-        quotedOn,
-        source: 'ECB reference',
-        rateType: 'reference',
-        cacheState: 'cached',
-        sourceUrl:
-          'https://data.ecb.europa.eu/key-figures/ecb-interest-rates-and-exchange-rates/exchange-rates',
-      },
+      { ok: true, ...quote },
       { headers: { 'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400' } },
     );
-  } catch (error) {
-    const isAbort = error instanceof Error && (error.name === 'AbortError' || /abort/i.test(error.message));
-    const message = isAbort
-      ? 'The ECB exchange-rate service took too long to respond.'
-      : error instanceof Error
-        ? error.message
-        : 'The ECB reference quote is currently unavailable.';
-    return Response.json(
-      { ok: false, error: /[.!?]$/.test(message.trim()) ? message.trim() : `${message.trim()}.` },
-      { status: 502, headers: { 'Cache-Control': 'no-store' } },
-    );
-  } finally {
-    clearTimeout(timeout);
+  } catch {
+    try {
+      const fallback = await fetchOpenExchangeRate(from, to);
+      return Response.json(
+        { ok: true, ...fallback },
+        { headers: { 'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400' } },
+      );
+    } catch {
+      return Response.json(
+        { ok: false, error: 'Live exchange rates are temporarily unavailable.' },
+        { status: 502, headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
   }
 }
