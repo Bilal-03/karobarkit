@@ -4,10 +4,8 @@ import {
   calculateCurrencyConversion,
   calculateDepreciation,
   calculateGstDueDate,
-  calculateHsn,
   calculateMsmeInterest,
   calculateProfessionalTax,
-  validateHsnInput,
 } from '@/domain/calculations/regulated-utilities';
 import {
   isApprovedOfficialPolicyUrl,
@@ -16,7 +14,6 @@ import {
   validateOfficialPolicyUrls,
 } from '@/domain/policies/regulated-utilities';
 import {
-  hsnSacFinderTool,
   gstDueDateTool,
   depreciationTool,
   professionalTaxTool,
@@ -52,7 +49,6 @@ describe('regulated utility calculation contracts', () => {
     vi.setSystemTime(new Date('2027-10-31T12:00:00Z'));
     try {
       const results = [
-        calculateHsn(hsnSacFinderTool.defaultValues),
         calculateGstDueDate(gstDueDateTool.defaultValues),
         calculateDepreciation(depreciationTool.defaultValues),
         calculateProfessionalTax(professionalTaxTool.defaultValues),
@@ -65,17 +61,6 @@ describe('regulated utility calculation contracts', () => {
     } finally {
       vi.useRealTimers();
     }
-  });
-
-  it('searches HSN/SAC fixture rows with an overdue review notice', () => {
-    const result = calculateHsn({ query: 'bread', kind: 'all' }, TODAY);
-    expect(result.matches[0]?.code).toBe('1905');
-    expect(result.datasetVersion).toContain('2026-04');
-    const overdue = calculateHsn({ query: 'bread', kind: 'all' }, '2026-12-01');
-    expect(overdue.matches[0]?.code).toBe('1905');
-    expect(overdue.policyState).toBe('stale');
-    expect(overdue.policyMessage).toContain('bundled reference rules');
-    expect(validateHsnInput({ query: '', kind: 'all' }).success).toBe(false);
   });
 
   it('keeps GST calendar inside the FY boundary and exposes the reference date', () => {

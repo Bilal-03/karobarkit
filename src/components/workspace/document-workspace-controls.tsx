@@ -1,7 +1,10 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { readWorkspace, writeWorkspace, type DraftKind } from '@/domain/workspace';
+import { readWorkspace, writeWorkspace, type DraftKind, type emptyProfile } from '@/domain/workspace';
+
+export type BusinessProfile = typeof emptyProfile;
+
 export function DocumentWorkspaceControls<T extends object>({
   kind,
   values,
@@ -79,7 +82,7 @@ export function DocumentWorkspaceControls<T extends object>({
       const existing = w.drafts.find((d) => d.id === id);
       if (!existing || JSON.stringify(existing.values) !== saved || existing.name !== savedName)
         throw new Error(
-          'This draft changed or was deleted in another page. Reopen it from Saved drafts, or save a copy.',
+          'This draft changed or was deleted in another tab. Reopen it from Saved drafts, or save a copy.',
         );
       w.drafts = w.drafts.map((d) => (d.id === id ? record : d));
     } else {
@@ -100,7 +103,7 @@ export function DocumentWorkspaceControls<T extends object>({
     <section className="draft-controls" aria-label="Save this document">
       <p>
         {disabled
-          ? 'Examples cannot be saved. Start your own document first.'
+          ? 'Example data cannot be saved. Clear the example first.'
           : clean
             ? 'Saved on this device'
             : 'Unsaved changes'}
@@ -147,13 +150,16 @@ export function DocumentWorkspaceControls<T extends object>({
 export function SavedBusinessDetails<T extends object>({
   values,
   onLoad,
+  mapProfile,
   disabled = false,
 }: {
   values: T;
   onLoad: (value: T) => void;
+  mapProfile?: (profile: Partial<BusinessProfile>, current: T) => T;
   disabled?: boolean;
 }) {
   const [message, setMessage] = useState('');
+  const [previous, setPrevious] = useState<T | null>(null);
   return (
     <div className="saved-details-shortcut">
       <button
@@ -162,15 +168,20 @@ export function SavedBusinessDetails<T extends object>({
         disabled={disabled}
         onClick={() => {
           try {
+            const raw = readWorkspace().profile;
             const profile = Object.fromEntries(
-              Object.entries(readWorkspace().profile).filter(([, v]) => v.trim()),
-            );
-            if (!Object.keys(profile).length)
-              throw new Error('No business details saved yet. Add them in Saved drafts.');
-            if (!window.confirm('Use saved business details in this document?')) return;
-            onLoad({ ...values, ...profile });
-            setMessage('Business details applied.');
+              Object.entries(raw).filter(([, v]) => v.trim()),
+            ) as Partial<BusinessProfile>;
+            if (!Object.keys(profile).length) {
+              setPrevious(null);
+              setMessage('No saved business details yet. Add them in Saved drafts.');
+              return;
+            }
+            setPrevious(values);
+            onLoad(mapProfile ? mapProfile(profile, values) : ({ ...values, ...profile } as T));
+            setMessage('Saved business details applied.');
           } catch (e) {
+            setPrevious(null);
             setMessage(e instanceof Error ? e.message : 'Could not read saved details.');
           }
         }}
@@ -178,8 +189,23 @@ export function SavedBusinessDetails<T extends object>({
         Use saved details
       </button>
       {message && (
-        <p role="status">
-          {message} <Link href="/workspace">Saved drafts</Link>
+        <p role="status" className="saved-details-status">
+          {message}{' '}
+          {previous ? (
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => {
+                onLoad(previous);
+                setPrevious(null);
+                setMessage('Previous details restored.');
+              }}
+            >
+              Undo
+            </button>
+          ) : (
+            <Link href="/workspace">Saved drafts</Link>
+          )}
         </p>
       )}
     </div>

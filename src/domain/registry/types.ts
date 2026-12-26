@@ -210,7 +210,7 @@ export type ToolUiAdapter =
   | { adapter: 'gst-invoice-generator' }
   | {
       adapter: 'ai-assistant';
-      variant: 'business-name' | 'pricing-assistant' | 'startup-cost-estimator' | 'business-plan-assistant';
+      variant: 'business-name';
     }
   | {
       adapter: 'utility-calculator';
@@ -244,13 +244,7 @@ export type ToolUiAdapter =
     }
   | {
       adapter: 'regulated-utility';
-      variant:
-        | 'hsn-sac'
-        | 'gst-due-date'
-        | 'depreciation'
-        | 'professional-tax'
-        | 'msme-interest'
-        | 'currency-converter';
+      variant: 'gst-due-date' | 'depreciation' | 'professional-tax' | 'msme-interest' | 'currency-converter';
     }
   | { adapter: 'unavailable' };
 

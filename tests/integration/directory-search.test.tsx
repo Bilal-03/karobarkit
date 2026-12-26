@@ -2,16 +2,11 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import {
-  INITIAL_VISIBLE_TOOLS,
-  LiveToolSearch,
-  parseDirectorySearchParams,
-  VISIBLE_TOOL_INCREMENT,
-} from '@/components/search/live-tool-search';
+import { LiveToolSearch, parseDirectorySearchParams } from '@/components/search/live-tool-search';
 import { toolDiscoveryIndex } from '@/domain/registry';
 
-describe('directory search scaling', () => {
-  it('parses URL-backed directory filters and ignores unsupported values', () => {
+describe('unified directory search', () => {
+  it('maps legacy category and group URL params cleanly to unified task groups', () => {
     expect(
       parseDirectorySearchParams(
         new URLSearchParams(
@@ -19,9 +14,8 @@ describe('directory search scaling', () => {
         ),
       ),
     ).toEqual({
-      group: 'all',
+      group: 'gst-salary',
       query: 'gst bill',
-      category: 'gst-tax',
       kind: 'calculator',
       execution: 'local',
       regulated: 'regulated',
@@ -33,34 +27,29 @@ describe('directory search scaling', () => {
     ).toEqual({
       group: 'all',
       query: '',
-      category: 'all',
       kind: 'all',
       execution: 'all',
       regulated: 'all',
     });
   });
 
-  it('caps the initial result window and resets it when the query changes', async () => {
+  it('renders every tool immediately grouped by category with no pagination button', async () => {
     const user = userEvent.setup();
-    const totalTools = toolDiscoveryIndex.length;
-    const expandedTools = Math.min(INITIAL_VISIBLE_TOOLS + VISIBLE_TOOL_INCREMENT, totalTools);
-    render(<LiveToolSearch id="directory-search" tools={toolDiscoveryIndex} variant="page" />);
+    const totalBrowsable = toolDiscoveryIndex.length + 1; // + Decision Workbench
+    render(<LiveToolSearch id="directory-search" tools={toolDiscoveryIndex} variant="directory" />);
 
-    expect(screen.getByText(`Showing ${INITIAL_VISIBLE_TOOLS} of ${totalTools} tools`)).toHaveAttribute(
-      'aria-live',
-      'polite',
-    );
-    expect(document.querySelectorAll('.tool-card')).toHaveLength(INITIAL_VISIBLE_TOOLS);
+    expect(screen.getByText(`${totalBrowsable} tools`)).toHaveAttribute('aria-live', 'polite');
+    expect(screen.queryByRole('button', { name: 'Show more tools' })).not.toBeInTheDocument();
+    expect(document.querySelectorAll('.tool-card')).toHaveLength(totalBrowsable);
 
-    await user.click(screen.getByRole('button', { name: 'Show more tools' }));
-    expect(screen.getByText(`Showing ${expandedTools} of ${totalTools} tools`)).toBeInTheDocument();
-    expect(document.querySelectorAll('.tool-card')).toHaveLength(expandedTools);
+    await user.click(screen.getByRole('button', { name: 'Billing & Documents' }));
+    expect(screen.getByRole('region', { name: 'Three-step billing workflow' })).toBeInTheDocument();
+    expect(document.querySelectorAll('.tool-card')).toHaveLength(15);
 
     const input = screen.getByRole('searchbox', { name: 'Search tools' });
     await user.type(input, 'gst');
+    expect(document.querySelectorAll('.tool-card').length).toBeGreaterThan(0);
     await user.clear(input);
-
-    expect(screen.getByText(`Showing ${INITIAL_VISIBLE_TOOLS} of ${totalTools} tools`)).toBeInTheDocument();
-    expect(document.querySelectorAll('.tool-card')).toHaveLength(INITIAL_VISIBLE_TOOLS);
+    expect(document.querySelectorAll('.tool-card')).toHaveLength(15);
   });
 });

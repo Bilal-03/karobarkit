@@ -2,43 +2,49 @@ import { InfoPage } from '@/components/layout/info-page';
 import { pageMetadata } from '@/lib/seo';
 import { JsonLd } from '@/components/seo/json-ld';
 import { faqStructuredData } from '@/lib/structured-data';
+import { toolRegistry } from '@/domain/registry';
 import type { FaqItem } from '@/domain/registry/types';
 
 export const metadata = pageMetadata({
   title: 'Frequently asked questions',
-  description: 'Answers about KarobarKit privacy, formulas, review dates and the early tool set.',
+  description: 'Plain answers about how KarobarKit works, your privacy, saved drafts and calculations.',
   path: '/faq',
 });
 
 const faqs: FaqItem[] = [
   {
     question: 'Do I need an account?',
-    answer: 'No. The first calculators are designed to work without registration or a saved profile.',
+    answer:
+      'No. Every tool works immediately without signing up. You can optionally save document drafts and business details right inside your own browser.',
   },
   {
-    question: 'Are my numbers uploaded?',
+    question: 'Are my numbers and documents uploaded?',
     answer:
-      'No. CAGR, ROI, QR payloads and document previews calculate in the browser. Financial values, entered URLs, UPI details, logos and document text are not sent to analytics or error logs.',
+      'No. Calculators, QR generators, image/PDF utilities and document generators run directly in your browser. Only the Business Name Assistant sends your brief to an AI provider after you tick the consent checkbox, and the Currency Converter asks our server for a public ECB reference rate.',
   },
   {
-    question: 'Is the result financial advice?',
-    answer:
-      'No. These are educational calculations. The pages explain their assumptions and limitations so you can check the result against your own records.',
+    question: 'How many tools are included?',
+    answer: `KarobarKit currently includes ${toolRegistry.length + 1} tools organized across six task categories: Billing & Documents, GST, Tax & Salary, Pricing & Business, Loans & Finance, QR & Marketing, and Files & Utilities.`,
   },
   {
-    question: 'Why is the tool set small?',
+    question: 'Where are my saved drafts and checklist stored?',
     answer:
-      'This release is proving a shared, tested engine. The GST Calculator is limited to transparent arithmetic; tax classification, payroll and filing workflows need stronger source governance before they are added.',
+      'In your browser’s local storage on this device only. Clearing browser data deletes them, and there is no cloud sync. You can download or restore a private JSON backup anytime from Saved drafts.',
   },
   {
-    question: 'Does the GST Calculator tell me the correct rate?',
+    question: 'Does the GST Calculator tell me the correct rate for my item?',
     answer:
-      'No. It exposes only two source-backed headline presets plus a clearly labelled custom option. It does not classify a product or service, infer place of supply or give tax advice.',
+      'No. It provides the headline 5% and 18% presets plus a Custom option for any other rate (0%, 3%, 12%, 28%, 40%, etc.). It does not classify goods or services or replace professional tax advice.',
+  },
+  {
+    question: 'Are the results financial, tax or legal advice?',
+    answer:
+      'No. All calculators and document drafts are self-service aids using transparent formulas and dated reference rules. Check statutory rules, rates and official notices before filing or relying on a result.',
   },
   {
     question: 'How do I report a wrong result?',
     answer:
-      'Use the report an error page and tell us the tool and version. Do not include private amounts or business identifiers.',
+      'Use the Report an error page and describe the tool and issue. Please do not include private amounts, GSTINs or customer details.',
   },
 ];
 
@@ -49,7 +55,7 @@ export default function FaqPage() {
       <InfoPage
         eyebrow="Help"
         title="Questions, answered plainly"
-        intro="A trustworthy tool should explain how it works before you rely on it."
+        intro="A useful business toolkit should be clear about what it does and where your data stays."
       >
         <div className="faq-list">
           {faqs.map((faq) => (

@@ -1,5 +1,11 @@
 'use client';
 import { GuidedDocumentForm, DocumentSection, type DocumentFlow } from './guided-document-form';
+import { DocumentExampleActions } from './document-example-actions';
+import {
+  SavedBusinessDetails,
+  type BusinessProfile,
+} from '@/components/workspace/document-workspace-controls';
+import { localDocumentDate } from '@/domain/documents/starting-values';
 import { toolPresentations } from '@/domain/registry/presentation';
 const retailItemFields = [
   'itemsText',
@@ -587,6 +593,131 @@ function titleFor(kind: WorkplaceDocumentKind) {
   }[kind];
 }
 
+function blankWorkplaceValues(kind: WorkplaceDocumentKind, template: WorkplaceValues): WorkplaceValues {
+  const today = localDocumentDate();
+  if (kind === 'price-tag') {
+    return { ...template, businessName: '', productName: '', mrp: '', offerPrice: '', sku: '', barcode: '' };
+  }
+  if (kind === 'delivery-challan') {
+    return {
+      ...template,
+      consignor: '',
+      consignee: '',
+      itemsText: '',
+      reason: '',
+      vehicleNumber: '',
+      issueDate: today,
+      deliveryDate: today,
+      footerText: '',
+    };
+  }
+  if (kind === 'shipping-label') {
+    return {
+      ...template,
+      senderName: '',
+      senderAddress: '',
+      senderPhone: '',
+      recipientName: '',
+      recipientAddress: '',
+      recipientPhone: '',
+      orderReference: '',
+      parcelCount: '1',
+      weight: '',
+      barcode: '',
+      footerText: '',
+    };
+  }
+  if (kind === 'purchase-order') {
+    return {
+      ...template,
+      buyerName: '',
+      buyerAddress: '',
+      supplierName: '',
+      supplierAddress: '',
+      poNumber: '',
+      poDate: today,
+      items: [{ description: '', quantity: '1', unit: 'pcs', unitPrice: '', taxRate: '0' }],
+      terms: '',
+      footerText: '',
+    };
+  }
+  if (kind === 'menu') {
+    return {
+      ...template,
+      businessName: '',
+      address: '',
+      phone: '',
+      sections: [{ heading: '', items: [{ name: '', price: '', note: '' }] }],
+      includeQr: false,
+      qrUrl: '',
+      footerText: '',
+    };
+  }
+  if (kind === 'wage-slip') {
+    return {
+      ...template,
+      employerName: '',
+      workerName: '',
+      period: '',
+      grossEarnings: '',
+      deductions: '0',
+      footerText: '',
+    };
+  }
+  return {
+    ...template,
+    landlordName: '',
+    tenantName: '',
+    propertyAddress: '',
+    period: '',
+    amount: '',
+    receiptNumber: '',
+    date: today,
+    footerText: '',
+  };
+}
+
+function mapProfileToWorkplace(
+  kind: WorkplaceDocumentKind,
+  profile: Partial<BusinessProfile>,
+  current: WorkplaceValues,
+): WorkplaceValues {
+  if (kind === 'price-tag') {
+    return { ...current, businessName: profile.businessName ?? current.businessName };
+  }
+  if (kind === 'delivery-challan') {
+    const line = [profile.businessName, profile.businessAddress].filter(Boolean).join('\n');
+    return { ...current, consignor: line || current.consignor };
+  }
+  if (kind === 'shipping-label') {
+    return {
+      ...current,
+      senderName: profile.businessName ?? current.senderName,
+      senderAddress: profile.businessAddress ?? current.senderAddress,
+      senderPhone: profile.phone ?? current.senderPhone,
+    };
+  }
+  if (kind === 'purchase-order') {
+    return {
+      ...current,
+      buyerName: profile.businessName ?? current.buyerName,
+      buyerAddress: profile.businessAddress ?? current.buyerAddress,
+    };
+  }
+  if (kind === 'menu') {
+    return {
+      ...current,
+      businessName: profile.businessName ?? current.businessName,
+      address: profile.businessAddress ?? current.address,
+      phone: profile.phone ?? current.phone,
+    };
+  }
+  if (kind === 'wage-slip') {
+    return { ...current, employerName: profile.businessName ?? current.employerName };
+  }
+  return { ...current, landlordName: profile.businessName ?? current.landlordName };
+}
+
 export function WorkplaceDocumentForm({
   kind,
   tool,
@@ -594,7 +725,9 @@ export function WorkplaceDocumentForm({
   kind: WorkplaceDocumentKind;
   tool: WorkplaceToolProps;
 }) {
-  const initialValues = useMemo(() => (tool.defaultValues as WorkplaceValues) ?? {}, [tool.defaultValues]);
+  const exampleValues = useMemo(() => (tool.defaultValues as WorkplaceValues) ?? {}, [tool.defaultValues]);
+  const initialValues = useMemo(() => blankWorkplaceValues(kind, exampleValues), [kind, exampleValues]);
+  const [exampleMode, setExampleMode] = useState(false);
   const [resetVersion, setResetVersion] = useState(0);
   const [values, setValues] = useState<WorkplaceValues>(initialValues);
   const [exportError, setExportError] = useState<string | null>(null);
@@ -651,7 +784,7 @@ export function WorkplaceDocumentForm({
   }
 
   async function downloadPdf() {
-    if (!result) return;
+    if (!result || exampleMode) return;
     setIsExporting(true);
     setExportError(null);
     setExportStatus('Preparing your PDF locally…');
@@ -668,6 +801,7 @@ export function WorkplaceDocumentForm({
   }
 
   function printPreview() {
+    if (exampleMode) return;
     try {
       printDocument(printTargetId);
       trackEvent('result_printed', { toolId: tool.id, pageSize: getString(values, 'pageProfile') });
@@ -689,6 +823,39 @@ export function WorkplaceDocumentForm({
           </div>
           <span className="local-badge">Runs locally</span>
         </div>
+        <SavedBusinessDetails
+          values={values}
+          disabled={exampleMode}
+          mapProfile={(profile, current) => mapProfileToWorkplace(kind, profile, current)}
+          onLoad={(next) => {
+            setValues(next);
+            clearErrors();
+            setExportError(null);
+          }}
+        />
+        <DocumentExampleActions
+          example={exampleMode}
+          onExample={() => {
+            const today = localDocumentDate();
+            setExampleMode(true);
+            setValues({
+              ...structuredClone(exampleValues),
+              ...(kind === 'delivery-challan' ? { issueDate: today, deliveryDate: today } : {}),
+              ...(kind === 'purchase-order' ? { poDate: today } : {}),
+              ...(kind === 'rent-receipt' ? { date: today } : {}),
+            });
+            clearErrors();
+            setExportError(null);
+            setResetVersion((v) => v + 1);
+          }}
+          onStart={() => {
+            setExampleMode(false);
+            setValues(blankWorkplaceValues(kind, exampleValues));
+            clearErrors();
+            setExportError(null);
+            setResetVersion((v) => v + 1);
+          }}
+        />
         <GuidedDocumentForm
           key={resetVersion}
           simple={kind === 'price-tag'}
@@ -767,10 +934,10 @@ export function WorkplaceDocumentForm({
           <>
             <DocumentPreview document={result} targetId={printTargetId} />
             <div className="inline-actions">
-              <Button type="button" onClick={downloadPdf} disabled={isExporting}>
+              <Button type="button" onClick={downloadPdf} disabled={isExporting || exampleMode}>
                 {isExporting ? 'Preparing…' : 'Download PDF'}
               </Button>
-              <Button type="button" variant="secondary" onClick={printPreview}>
+              <Button type="button" variant="secondary" onClick={printPreview} disabled={exampleMode}>
                 Print
               </Button>
             </div>

@@ -5,7 +5,7 @@ test.describe('Phase 3 finance foundation', () => {
     await page.goto('/tools/emi-calculator');
     await expect(page.locator('form[data-interactive="true"]')).toBeVisible({ timeout: 30_000 });
 
-    await page.getByRole('button', { name: 'Try an example' }).click();
+    await page.getByRole('button', { name: 'Fill example' }).click();
     await page.getByRole('button', { name: 'Calculate scenario' }).click();
 
     await expect(page.locator('.result-panel__value')).toHaveText('₹21,247.04');

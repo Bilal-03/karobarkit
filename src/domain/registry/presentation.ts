@@ -1,17 +1,177 @@
 export const taskGroups = [
   {
-    id: 'calculators',
-    name: 'Calculators',
-    description: 'Prices, profit, loans & growth',
+    id: 'billing-documents',
+    name: 'Billing & Documents',
+    description: 'Invoices, quotes, receipts & printables',
+    icon: 'file',
+  },
+  {
+    id: 'gst-salary',
+    name: 'GST, Tax & Salary',
+    description: 'GST, income tax, payroll & leave',
+    icon: 'receipt',
+  },
+  {
+    id: 'pricing-business',
+    name: 'Pricing & Business',
+    description: 'Prices, margins, seller fees & daily math',
     icon: 'calculator',
   },
-  { id: 'tax', name: 'Tax & Salary', description: 'GST, taxes & take-home pay', icon: 'receipt' },
-  { id: 'documents', name: 'Documents', description: 'Invoices, receipts & business assets', icon: 'file' },
-  { id: 'sharing', name: 'QR & Sharing', description: 'Payment codes, links & contact cards', icon: 'qr' },
-  { id: 'files', name: 'Files', description: 'Images, PDFs & everyday file tasks', icon: 'image' },
-  { id: 'ai', name: 'AI', description: 'A starting point for your next idea', icon: 'sparkles' },
+  {
+    id: 'loans-finance',
+    name: 'Loans & Finance',
+    description: 'EMIs, returns, runway & startup metrics',
+    icon: 'trending',
+  },
+  {
+    id: 'qr-marketing',
+    name: 'QR & Marketing',
+    description: 'UPI QR, links, cards & naming ideas',
+    icon: 'qr',
+  },
+  {
+    id: 'files-utilities',
+    name: 'Files & Utilities',
+    description: 'Images, PDFs, checklists & passwords',
+    icon: 'image',
+  },
 ] as const;
 export type TaskGroup = (typeof taskGroups)[number]['id'];
+
+export function getTaskGroupById(id: string | undefined) {
+  return taskGroups.find((group) => group.id === id);
+}
+
+export const LEGACY_CATEGORY_TO_GROUP: Record<string, TaskGroup> = {
+  'billing-documents': 'billing-documents',
+  generators: 'billing-documents',
+  'business-documents': 'billing-documents',
+  'gst-salary': 'gst-salary',
+  'gst-tax': 'gst-salary',
+  'hr-salary': 'gst-salary',
+  'billing-taxes': 'gst-salary',
+  'pricing-business': 'pricing-business',
+  business: 'pricing-business',
+  ecommerce: 'pricing-business',
+  'retail-logistics': 'pricing-business',
+  'loans-finance': 'loans-finance',
+  finance: 'loans-finance',
+  startup: 'loans-finance',
+  'financial-calculators': 'loans-finance',
+  'qr-marketing': 'qr-marketing',
+  'marketing-digital': 'qr-marketing',
+  'marketing-barcodes': 'qr-marketing',
+  'ai-tools': 'qr-marketing',
+  'files-utilities': 'files-utilities',
+  'media-files': 'files-utilities',
+  'daily-utilities': 'files-utilities',
+};
+
+export const popularToolSlugs = [
+  'invoice-generator',
+  'quotation-generator',
+  'payment-receipt-generator',
+  'gst-calculator',
+  'pricing-calculator',
+  'upi-standee',
+  'emi-calculator',
+  'photo-resizer-compressor',
+] as const;
+
+export const groupDisplayOrder: Partial<Record<TaskGroup, readonly string[]>> = {
+  'billing-documents': [
+    'quotation-generator',
+    'invoice-generator',
+    'gst-invoice-generator',
+    'payment-receipt-generator',
+    'rent-receipt-generator',
+    'wage-slip-generator',
+    'letterhead-generator',
+    'purchase-order-generator',
+    'delivery-challan-generator',
+    'shipping-label-generator',
+    'price-tag-generator',
+    'menu-generator',
+    'business-card-generator',
+    'invoice-number-generator',
+    'digital-signature-generator',
+  ],
+  'gst-salary': [
+    'gst-calculator',
+    'gst-filing-due-date-calendar',
+    'income-tax-calculator',
+    'tds-calculator',
+    'corporate-tax-calculator',
+    'presumptive-tax-calculator',
+    'depreciation-calculator',
+    'hra-calculator',
+    'ctc-calculator',
+    'in-hand-salary-calculator',
+    'pf-calculator',
+    'gratuity-calculator',
+    'professional-tax-calculator',
+    'notice-period-calculator',
+    'leave-balance-calculator',
+  ],
+  'pricing-business': [
+    'pricing-calculator',
+    'margin-calculator',
+    'markup-calculator',
+    'break-even-calculator',
+    'discount-calculator',
+    'percentage-calculator',
+    'cash-flow-calculator',
+    'marketplace-margin-calculator',
+    'amazon-fees-calculator',
+    'flipkart-fees-calculator',
+    'cod-cost-calculator',
+    'roas-calculator',
+    'currency-converter',
+    'fuel-expense-calculator',
+    'volumetric-weight-calculator',
+    'business-days-calculator',
+    'area-converter',
+    'msme-late-payment-interest-calculator',
+  ],
+  'loans-finance': [
+    'emi-calculator',
+    'loan-comparison',
+    'sip-calculator',
+    'fd-calculator',
+    'cagr-calculator',
+    'roi-calculator',
+    'xirr-calculator',
+    'burn-rate-calculator',
+    'runway-calculator',
+    'cac-calculator',
+    'ltv-calculator',
+    'saas-metrics-calculator',
+    'startup-valuation-calculator',
+    'equity-dilution-calculator',
+    'esop-calculator',
+  ],
+  'qr-marketing': [
+    'upi-standee',
+    'url-qr',
+    'whatsapp-link-generator',
+    'vcard-qr-generator',
+    'wifi-qr-generator',
+    'barcode-generator',
+    'qr-barcode-scanner',
+    'email-signature-generator',
+    'review-request-builder',
+    'business-name-generator',
+  ],
+  'files-utilities': [
+    'photo-resizer-compressor',
+    'pdf-merge-split',
+    'favicon-app-icon-generator',
+    'todo-checklist',
+    'word-character-counter',
+    'password-toolkit',
+  ],
+};
+
 export interface ToolPresentation {
   group: TaskGroup;
   primaryFields: readonly string[];
@@ -22,7 +182,7 @@ export interface ToolPresentation {
 }
 export const toolPresentations: Record<string, ToolPresentation> = {
   'cagr-calculator': {
-    group: 'calculators',
+    group: 'loans-finance',
     primaryFields: ['beginningValue', 'endingValue', 'years'],
     conditionalFields: [],
     additionalSections: [],
@@ -30,7 +190,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'roi-calculator': {
-    group: 'calculators',
+    group: 'loans-finance',
     primaryFields: ['investmentCost', 'finalValue'],
     conditionalFields: [],
     additionalSections: [],
@@ -38,7 +198,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'gst-calculator': {
-    group: 'tax',
+    group: 'gst-salary',
     primaryFields: ['amount', 'ratePresetId', 'mode'],
     conditionalFields: ['customRate'],
     additionalSections: [
@@ -51,7 +211,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'url-qr-generator': {
-    group: 'sharing',
+    group: 'qr-marketing',
     primaryFields: ['url'],
     conditionalFields: [],
     additionalSections: [
@@ -64,7 +224,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'upi-standee-generator': {
-    group: 'sharing',
+    group: 'qr-marketing',
     primaryFields: ['payeeName', 'upiId'],
     conditionalFields: [],
     additionalSections: [
@@ -77,7 +237,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'letterhead-generator': {
-    group: 'documents',
+    group: 'billing-documents',
     primaryFields: [
       'businessName',
       'businessAddress',
@@ -119,7 +279,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'payment-receipt-generator': {
-    group: 'documents',
+    group: 'billing-documents',
     primaryFields: [
       'businessName',
       'businessAddress',
@@ -165,7 +325,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'business-card-generator': {
-    group: 'documents',
+    group: 'billing-documents',
     primaryFields: [
       'businessName',
       'businessAddress',
@@ -205,7 +365,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'invoice-generator': {
-    group: 'documents',
+    group: 'billing-documents',
     primaryFields: [
       'dueDate',
       'businessName',
@@ -248,7 +408,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'invoice-number-generator': {
-    group: 'documents',
+    group: 'billing-documents',
     primaryFields: ['prefix', 'financialYear', 'nextNumber', 'padding'],
     conditionalFields: [],
     additionalSections: [],
@@ -256,7 +416,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'quotation-generator': {
-    group: 'documents',
+    group: 'billing-documents',
     primaryFields: [
       'validUntil',
       'businessName',
@@ -299,7 +459,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'gst-invoice-generator': {
-    group: 'tax',
+    group: 'billing-documents',
     primaryFields: [
       'dueDate',
       'invoiceNumber',
@@ -335,7 +495,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'hra-calculator': {
-    group: 'tax',
+    group: 'gst-salary',
     primaryFields: [
       'assessmentYear',
       'taxRegime',
@@ -357,7 +517,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'margin-calculator': {
-    group: 'calculators',
+    group: 'pricing-business',
     primaryFields: ['revenue', 'totalCost'],
     conditionalFields: [],
     additionalSections: [],
@@ -365,7 +525,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'markup-calculator': {
-    group: 'calculators',
+    group: 'pricing-business',
     primaryFields: ['unitCost', 'sellingPrice'],
     conditionalFields: [],
     additionalSections: [],
@@ -373,7 +533,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'break-even-calculator': {
-    group: 'calculators',
+    group: 'pricing-business',
     primaryFields: ['fixedCosts', 'sellingPricePerUnit', 'variableCostPerUnit'],
     conditionalFields: [],
     additionalSections: [],
@@ -381,7 +541,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'pricing-calculator': {
-    group: 'calculators',
+    group: 'pricing-business',
     primaryFields: ['unitCost', 'targetMargin'],
     conditionalFields: [],
     additionalSections: [
@@ -394,7 +554,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'cash-flow-calculator': {
-    group: 'calculators',
+    group: 'pricing-business',
     primaryFields: ['openingCash', 'cashInflows', 'cashOutflows'],
     conditionalFields: [],
     additionalSections: [
@@ -407,7 +567,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'burn-rate-calculator': {
-    group: 'calculators',
+    group: 'loans-finance',
     primaryFields: ['periodMonths', 'totalOutflows', 'totalInflows'],
     conditionalFields: [],
     additionalSections: [],
@@ -415,7 +575,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'runway-calculator': {
-    group: 'calculators',
+    group: 'loans-finance',
     primaryFields: ['currentCash', 'monthlyOutflows', 'monthlyInflows'],
     conditionalFields: [],
     additionalSections: [],
@@ -423,7 +583,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'marketplace-margin-calculator': {
-    group: 'calculators',
+    group: 'pricing-business',
     primaryFields: [
       'sellingPrice',
       'productCost',
@@ -439,7 +599,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'roas-calculator': {
-    group: 'calculators',
+    group: 'pricing-business',
     primaryFields: ['adSpend', 'attributedRevenue'],
     conditionalFields: [],
     additionalSections: [
@@ -452,7 +612,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'cod-cost-calculator': {
-    group: 'calculators',
+    group: 'pricing-business',
     primaryFields: [
       'orderValue',
       'productCost',
@@ -469,7 +629,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'emi-calculator': {
-    group: 'calculators',
+    group: 'loans-finance',
     primaryFields: ['loanAmount', 'annualRatePercent', 'tenureMonths'],
     conditionalFields: [],
     additionalSections: [
@@ -482,7 +642,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'sip-calculator': {
-    group: 'calculators',
+    group: 'loans-finance',
     primaryFields: ['monthlyContribution', 'annualExpectedReturnPercent', 'tenureMonths'],
     conditionalFields: [],
     additionalSections: [
@@ -495,7 +655,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'fd-calculator': {
-    group: 'calculators',
+    group: 'loans-finance',
     primaryFields: ['principal', 'annualRatePercent', 'tenureMonths'],
     conditionalFields: [],
     additionalSections: [
@@ -508,7 +668,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'xirr-calculator': {
-    group: 'calculators',
+    group: 'loans-finance',
     primaryFields: ['cashFlows'],
     conditionalFields: [],
     additionalSections: [
@@ -521,7 +681,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'loan-comparison': {
-    group: 'calculators',
+    group: 'loans-finance',
     primaryFields: ['amountA', 'annualRateA', 'termMonthsA', 'amountB', 'annualRateB', 'termMonthsB'],
     conditionalFields: [],
     additionalSections: [
@@ -545,7 +705,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'income-tax-calculator': {
-    group: 'tax',
+    group: 'gst-salary',
     primaryFields: ['taxPeriod', 'taxRegime', 'residentialStatus', 'ageCategory', 'salaryIncome'],
     conditionalFields: [],
     additionalSections: [
@@ -558,7 +718,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'tds-calculator': {
-    group: 'tax',
+    group: 'gst-salary',
     primaryFields: [
       'paymentDate',
       'creditDate',
@@ -575,7 +735,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'corporate-tax-calculator': {
-    group: 'tax',
+    group: 'gst-salary',
     primaryFields: ['taxPeriod', 'regime', 'taxableIncome', 'bookProfit'],
     conditionalFields: [],
     additionalSections: [],
@@ -583,7 +743,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'presumptive-tax-calculator': {
-    group: 'tax',
+    group: 'gst-salary',
     primaryFields: [
       'assessmentYear',
       'scheme',
@@ -602,7 +762,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'ctc-calculator': {
-    group: 'tax',
+    group: 'gst-salary',
     primaryFields: [
       'policyDate',
       'basicAnnual',
@@ -627,7 +787,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'in-hand-salary-calculator': {
-    group: 'tax',
+    group: 'gst-salary',
     primaryFields: ['taxPeriod', 'taxRegime', 'state', 'grossAnnualEarnings'],
     conditionalFields: [],
     additionalSections: [
@@ -646,7 +806,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'pf-calculator': {
-    group: 'tax',
+    group: 'gst-salary',
     primaryFields: ['policyDate', 'monthlyBasicDa', 'membership', 'higherWageOption', 'epsEligible'],
     conditionalFields: [],
     additionalSections: [
@@ -659,7 +819,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'gratuity-calculator': {
-    group: 'tax',
+    group: 'gst-salary',
     primaryFields: [
       'policyDate',
       'employmentType',
@@ -679,7 +839,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'cac-calculator': {
-    group: 'calculators',
+    group: 'loans-finance',
     primaryFields: ['salesMarketingCost', 'attributionWindowMonths', 'newCustomers'],
     conditionalFields: [],
     additionalSections: [
@@ -692,7 +852,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'ltv-calculator': {
-    group: 'calculators',
+    group: 'loans-finance',
     primaryFields: ['arpuMonthly', 'grossMarginPercent', 'monthlyChurnPercent', 'churnStability'],
     conditionalFields: [],
     additionalSections: [
@@ -705,7 +865,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'saas-metrics-calculator': {
-    group: 'calculators',
+    group: 'loans-finance',
     primaryFields: [
       'periodMonths',
       'mrr',
@@ -734,7 +894,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'startup-valuation-calculator': {
-    group: 'calculators',
+    group: 'loans-finance',
     primaryFields: ['annualRevenue', 'revenueMultipleLow', 'revenueMultipleHigh'],
     conditionalFields: [],
     additionalSections: [
@@ -747,7 +907,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'equity-dilution-calculator': {
-    group: 'calculators',
+    group: 'loans-finance',
     primaryFields: [
       'preMoneyValuation',
       'investmentAmount',
@@ -762,7 +922,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'esop-calculator': {
-    group: 'calculators',
+    group: 'loans-finance',
     primaryFields: [
       'fullyDilutedSharesBefore',
       'grantShares',
@@ -787,7 +947,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'amazon-fees-calculator': {
-    group: 'calculators',
+    group: 'pricing-business',
     primaryFields: ['salePrice', 'productCost', 'category', 'fulfillment', 'policyDate'],
     conditionalFields: [],
     additionalSections: [
@@ -800,7 +960,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'flipkart-fees-calculator': {
-    group: 'calculators',
+    group: 'pricing-business',
     primaryFields: ['salePrice', 'productCost', 'category', 'fulfillment', 'paymentMode', 'policyDate'],
     conditionalFields: [],
     additionalSections: [
@@ -820,7 +980,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'business-name-generator': {
-    group: 'ai',
+    group: 'qr-marketing',
     primaryFields: ['businessType', 'language'],
     conditionalFields: [],
     additionalSections: [
@@ -832,47 +992,8 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     helpPath: '/tools/business-name-generator/help',
     resultLimit: 3,
   },
-  'pricing-assistant': {
-    group: 'ai',
-    primaryFields: ['productName', 'unitCost', 'targetMargin'],
-    conditionalFields: [],
-    additionalSections: [
-      {
-        title: 'Add constraints',
-        fields: ['discountPercent', 'taxRate', 'channelFeePercent', 'shippingCost', 'notes'],
-      },
-    ],
-    helpPath: '/tools/pricing-assistant/help',
-    resultLimit: 3,
-  },
-  'startup-cost-estimator': {
-    group: 'ai',
-    primaryFields: ['businessType', 'oneTimeCosts', 'monthlyCosts', 'runwayMonths'],
-    conditionalFields: [],
-    additionalSections: [
-      {
-        title: 'Add constraints',
-        fields: ['location', 'contingencyPercent'],
-      },
-    ],
-    helpPath: '/tools/startup-cost-estimator/help',
-    resultLimit: 3,
-  },
-  'business-plan-assistant': {
-    group: 'ai',
-    primaryFields: ['businessName', 'industry', 'targetCustomer', 'problem', 'solution', 'revenueModel'],
-    conditionalFields: [],
-    additionalSections: [
-      {
-        title: 'Add constraints',
-        fields: ['region', 'firstYearGoal', 'milestones', 'constraints'],
-      },
-    ],
-    helpPath: '/tools/business-plan-assistant/help',
-    resultLimit: 3,
-  },
   'percentage-calculator': {
-    group: 'calculators',
+    group: 'pricing-business',
     primaryFields: ['mode', 'base', 'value', 'percentage'],
     conditionalFields: [],
     additionalSections: [],
@@ -880,7 +1001,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'discount-calculator': {
-    group: 'calculators',
+    group: 'pricing-business',
     primaryFields: ['originalPrice', 'firstDiscountPercent'],
     conditionalFields: [],
     additionalSections: [
@@ -893,7 +1014,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'area-converter': {
-    group: 'calculators',
+    group: 'pricing-business',
     primaryFields: ['value', 'fromUnit', 'toUnit', 'region'],
     conditionalFields: [],
     additionalSections: [],
@@ -901,7 +1022,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'business-days-calculator': {
-    group: 'calculators',
+    group: 'pricing-business',
     primaryFields: ['startDate', 'endDate', 'weekendPattern'],
     conditionalFields: [],
     additionalSections: [
@@ -914,7 +1035,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'fuel-expense-calculator': {
-    group: 'calculators',
+    group: 'pricing-business',
     primaryFields: ['distance', 'distanceUnit', 'mileage', 'mileageUnit', 'fuelPricePerLitre'],
     conditionalFields: [],
     additionalSections: [
@@ -927,7 +1048,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'volumetric-weight-calculator': {
-    group: 'calculators',
+    group: 'pricing-business',
     primaryFields: [
       'length',
       'width',
@@ -943,7 +1064,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'word-character-counter': {
-    group: 'calculators',
+    group: 'files-utilities',
     primaryFields: ['text'],
     conditionalFields: [],
     additionalSections: [],
@@ -951,7 +1072,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'password-toolkit': {
-    group: 'calculators',
+    group: 'files-utilities',
     primaryFields: [
       'mode',
       'length',
@@ -966,7 +1087,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'todo-checklist': {
-    group: 'calculators',
+    group: 'files-utilities',
     primaryFields: ['tasks'],
     conditionalFields: [],
     additionalSections: [],
@@ -974,7 +1095,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'whatsapp-link-generator': {
-    group: 'sharing',
+    group: 'qr-marketing',
     primaryFields: ['countryCode', 'phone', 'message'],
     conditionalFields: [],
     additionalSections: [],
@@ -982,7 +1103,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'vcard-qr-generator': {
-    group: 'sharing',
+    group: 'qr-marketing',
     primaryFields: ['fullName', 'phone', 'email'],
     conditionalFields: [],
     additionalSections: [
@@ -995,7 +1116,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'wifi-qr-generator': {
-    group: 'sharing',
+    group: 'qr-marketing',
     primaryFields: ['ssid', 'security'],
     conditionalFields: ['password'],
     additionalSections: [
@@ -1008,7 +1129,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'barcode-generator': {
-    group: 'sharing',
+    group: 'qr-marketing',
     primaryFields: ['symbology', 'value'],
     conditionalFields: [],
     additionalSections: [
@@ -1021,7 +1142,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'qr-barcode-scanner': {
-    group: 'sharing',
+    group: 'qr-marketing',
     primaryFields: ['content'],
     conditionalFields: [],
     additionalSections: [],
@@ -1029,7 +1150,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'photo-resizer-compressor': {
-    group: 'files',
+    group: 'files-utilities',
     primaryFields: ['width', 'height', 'quality'],
     conditionalFields: [],
     additionalSections: [
@@ -1042,7 +1163,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'pdf-merge-split': {
-    group: 'files',
+    group: 'files-utilities',
     primaryFields: ['mode'],
     conditionalFields: ['splitPages'],
     additionalSections: [],
@@ -1050,7 +1171,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'digital-signature-generator': {
-    group: 'documents',
+    group: 'billing-documents',
     primaryFields: ['penColor', 'background', 'strokeWidth'],
     conditionalFields: [],
     additionalSections: [],
@@ -1058,7 +1179,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'email-signature-generator': {
-    group: 'sharing',
+    group: 'qr-marketing',
     primaryFields: ['name', 'role', 'company', 'email'],
     conditionalFields: [],
     additionalSections: [
@@ -1071,7 +1192,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'review-request-builder': {
-    group: 'sharing',
+    group: 'qr-marketing',
     primaryFields: ['businessName', 'reviewUrl'],
     conditionalFields: [],
     additionalSections: [
@@ -1084,7 +1205,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'favicon-app-icon-generator': {
-    group: 'files',
+    group: 'files-utilities',
     primaryFields: ['mode', 'initials'],
     conditionalFields: [],
     additionalSections: [
@@ -1097,7 +1218,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'price-tag-generator': {
-    group: 'documents',
+    group: 'billing-documents',
     primaryFields: ['businessName', 'productName', 'mrp', 'offerPrice'],
     conditionalFields: [],
     additionalSections: [
@@ -1110,7 +1231,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'delivery-challan-generator': {
-    group: 'documents',
+    group: 'billing-documents',
     primaryFields: ['consignor', 'consignee', 'itemsText', 'reason', 'issueDate'],
     conditionalFields: [],
     additionalSections: [
@@ -1123,7 +1244,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'shipping-label-generator': {
-    group: 'documents',
+    group: 'billing-documents',
     primaryFields: [
       'senderName',
       'senderAddress',
@@ -1143,7 +1264,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'purchase-order-generator': {
-    group: 'documents',
+    group: 'billing-documents',
     primaryFields: [
       'buyerName',
       'buyerAddress',
@@ -1165,7 +1286,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'menu-generator': {
-    group: 'documents',
+    group: 'billing-documents',
     primaryFields: ['businessName', 'sections'],
     conditionalFields: [],
     additionalSections: [
@@ -1178,7 +1299,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'wage-slip-generator': {
-    group: 'documents',
+    group: 'billing-documents',
     primaryFields: ['employerName', 'workerName', 'period', 'grossEarnings', 'deductions'],
     conditionalFields: [],
     additionalSections: [
@@ -1191,7 +1312,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'rent-receipt-generator': {
-    group: 'documents',
+    group: 'billing-documents',
     primaryFields: [
       'landlordName',
       'tenantName',
@@ -1212,7 +1333,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'notice-period-calculator': {
-    group: 'calculators',
+    group: 'gst-salary',
     primaryFields: ['startDate', 'noticeDays', 'rule', 'includeStart', 'weekendPattern'],
     conditionalFields: [],
     additionalSections: [
@@ -1225,23 +1346,15 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'leave-balance-calculator': {
-    group: 'calculators',
+    group: 'gst-salary',
     primaryFields: ['annualQuota', 'joiningDate', 'asOfDate', 'usedLeave', 'proration'],
     conditionalFields: [],
     additionalSections: [],
     helpPath: '/tools/leave-balance-calculator/help',
     resultLimit: 3,
   },
-  'hsn-sac-finder': {
-    group: 'tax',
-    primaryFields: ['query', 'kind'],
-    conditionalFields: [],
-    additionalSections: [],
-    helpPath: '/tools/hsn-sac-finder/help',
-    resultLimit: 3,
-  },
   'gst-filing-due-date-calendar': {
-    group: 'tax',
+    group: 'gst-salary',
     primaryFields: ['financialYear', 'returnType', 'taxpayerType', 'qrmpDueDateGroup', 'period'],
     conditionalFields: [],
     additionalSections: [],
@@ -1249,7 +1362,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'depreciation-calculator': {
-    group: 'tax',
+    group: 'gst-salary',
     primaryFields: [
       'mode',
       'assetCost',
@@ -1266,7 +1379,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'professional-tax-calculator': {
-    group: 'tax',
+    group: 'gst-salary',
     primaryFields: ['state', 'salaryAmount', 'salaryPeriod', 'salaryDefinition', 'gender', 'month'],
     conditionalFields: [],
     additionalSections: [],
@@ -1274,7 +1387,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'msme-late-payment-interest-calculator': {
-    group: 'calculators',
+    group: 'pricing-business',
     primaryFields: [
       'principal',
       'invoiceDate',
@@ -1292,7 +1405,7 @@ export const toolPresentations: Record<string, ToolPresentation> = {
     resultLimit: 3,
   },
   'currency-converter': {
-    group: 'calculators',
+    group: 'pricing-business',
     primaryFields: ['amount', 'fromCurrency', 'toCurrency'],
     conditionalFields: [],
     additionalSections: [
@@ -1352,9 +1465,6 @@ export const toolIdsByVariant: Record<string, string> = {
   'phase5-calculator:amazon-fees': 'amazon-fees-calculator',
   'phase5-calculator:flipkart-fees': 'flipkart-fees-calculator',
   'ai-assistant:business-name': 'business-name-generator',
-  'ai-assistant:pricing-assistant': 'pricing-assistant',
-  'ai-assistant:startup-cost-estimator': 'startup-cost-estimator',
-  'ai-assistant:business-plan-assistant': 'business-plan-assistant',
   'utility-calculator:percentage': 'percentage-calculator',
   'utility-calculator:discount': 'discount-calculator',
   'utility-calculator:area': 'area-converter',
@@ -1384,7 +1494,6 @@ export const toolIdsByVariant: Record<string, string> = {
   'business-document:rent-receipt': 'rent-receipt-generator',
   'business-document:notice-period': 'notice-period-calculator',
   'business-document:leave-balance': 'leave-balance-calculator',
-  'regulated-utility:hsn-sac': 'hsn-sac-finder',
   'regulated-utility:gst-due-date': 'gst-filing-due-date-calendar',
   'regulated-utility:depreciation': 'depreciation-calculator',
   'regulated-utility:professional-tax': 'professional-tax-calculator',

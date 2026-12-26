@@ -1,6 +1,7 @@
 'use client';
 import { blankDocument, localDocumentDate } from '@/domain/documents/starting-values';
 import { DocumentExampleActions } from './document-example-actions';
+import { SavedBusinessDetails } from '@/components/workspace/document-workspace-controls';
 import { PresentedControls } from '@/components/ui/field-groups';
 import { GuidedDocumentForm, DocumentSection, documentFlows } from './guided-document-form';
 
@@ -518,13 +519,32 @@ export function GstInvoiceGeneratorForm({ tool }: { tool: InvoiceToolProps }) {
           </div>
           <span className="local-badge">Runs locally</span>
         </div>
+        <SavedBusinessDetails
+          values={values}
+          disabled={exampleMode}
+          mapProfile={(profile, current) => ({
+            ...current,
+            supplier: {
+              ...current.supplier,
+              legalName: profile.businessName ?? current.supplier.legalName,
+              gstin: profile.gstin ?? current.supplier.gstin,
+              phone: profile.phone ?? current.supplier.phone,
+              email: profile.email ?? current.supplier.email,
+              address: {
+                ...current.supplier.address,
+                line1: profile.businessAddress ?? current.supplier.address.line1,
+              },
+            },
+          })}
+          onLoad={(next) => {
+            setValues(next);
+            clearErrors();
+            setExportError(null);
+          }}
+        />
         <DocumentExampleActions
           example={exampleMode}
           onExample={() => {
-            if (
-              !window.confirm('Replace the current form with sample details? Unsaved changes will be lost.')
-            )
-              return;
             setExampleMode(true);
             setReviewedValues('');
             setValues({

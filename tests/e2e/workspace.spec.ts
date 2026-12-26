@@ -56,8 +56,8 @@ test('drafts resume directly, update without duplication and survive backup rest
   await expect(page.getByRole('textbox', { name: 'Business name', exact: true })).toHaveValue(
     'Updated Studio',
   );
-  await page.getByRole('button', { name: 'Try an example', exact: true }).click();
-  await page.getByRole('button', { name: 'Start my own document', exact: true }).click();
+  await page.getByRole('button', { name: 'Fill example', exact: true }).click();
+  await page.getByRole('button', { name: 'Clear & start mine', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Save draft', exact: true })).toBeEnabled();
   expect(
     await page.evaluate(

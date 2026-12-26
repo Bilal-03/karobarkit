@@ -1,6 +1,7 @@
 'use client';
 import { PresentedControls } from '@/components/ui/field-groups';
 import { GuidedDocumentForm, DocumentSection, documentFlows } from './guided-document-form';
+import { SavedBusinessDetails } from '@/components/workspace/document-workspace-controls';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 
@@ -144,6 +145,14 @@ export function BusinessCardGeneratorForm({ tool }: { tool: BusinessCardToolProp
           </div>
           <span className="local-badge">Runs locally</span>
         </div>
+        <SavedBusinessDetails
+          values={values}
+          onLoad={(next) => {
+            setValues(next);
+            clearErrors();
+            setExportError(null);
+          }}
+        />
         <GuidedDocumentForm
           key={resetVersion}
           definition={documentFlows.businessCard}

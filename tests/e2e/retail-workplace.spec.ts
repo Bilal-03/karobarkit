@@ -57,7 +57,7 @@ test.describe('retail, documents and workplace operations wave', () => {
     test.skip(testInfo.project.name !== 'mobile-390', 'Run once at the reference mobile width.');
     await page.goto('/tools/notice-period-calculator');
     await expect(page.locator('form[data-interactive="true"]')).toBeVisible();
-    await page.getByRole('button', { name: 'Try an example' }).click();
+    await page.getByRole('button', { name: 'Fill example' }).click();
     await page.getByRole('button', { name: 'Calculate locally' }).click();
     await expect(page.getByText('9 September 2026', { exact: true })).toBeVisible();
     await expect(page.getByText(/Contract wording and employer policy remain authoritative/)).toBeVisible();

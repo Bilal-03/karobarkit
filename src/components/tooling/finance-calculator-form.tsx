@@ -45,7 +45,10 @@ function formatMetric(metric: FinanceMetric) {
   if (metric.format === 'currency') return formatIndianCurrency(metric.value);
   if (metric.format === 'percentage') return formatPercentage(metric.value);
   if (metric.format === 'multiple') return `${formatIndianNumber(metric.value, { decimals: 2 })}x`;
-  if (metric.format === 'number') return formatIndianNumber(metric.value, { decimals: 2 });
+  if (metric.format === 'number') {
+    const isWhole = /^-?\d+(?:\.0+)?$/.test(metric.value.trim());
+    return formatIndianNumber(metric.value, { decimals: isWhole ? 0 : 2 });
+  }
   return metric.value;
 }
 

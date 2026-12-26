@@ -231,7 +231,7 @@ export const businessNameAssistantTool = createPhase6Tool({
         'Yes. The language selector changes the draft style; it does not validate spelling or legal suitability.',
     },
   ],
-  relatedToolIds: ['business-plan-assistant', 'startup-cost-estimator'],
+  relatedToolIds: ['email-signature-generator', 'url-qr-generator', 'business-card-generator'],
   seoTitle: 'Business Name Assistant for India | KarobarKit',
   seoDescription:
     'Create a structured, reviewable business-name shortlist with clear availability and legal boundaries.',
@@ -244,168 +244,7 @@ export const businessNameAssistantTool = createPhase6Tool({
   policyDependencies: ['method-ai-v1', 'meity-dpdp-rules-2025'],
 });
 
-export const pricingAssistantTool = createPhase6Tool({
-  kind: 'pricing-assistant',
-  id: 'pricing-assistant',
-  slug: 'pricing-assistant',
-  name: 'Pricing Assistant',
-  shortName: 'Pricing Assistant',
-  category: 'ai-tools',
-  secondaryCategories: ['business'],
-  tags: ['pricing', 'margin', 'discount', 'unit economics'],
-  searchTerms: ['pricing assistant', 'price recommendation draft', 'pricing scenario'],
-  summary: 'Explain a transparent cost-and-margin scenario while keeping every number deterministic.',
-  riskTier: 'B',
-  formula:
-    'List price = (target net revenue + shipping) ÷ (1 − expected discount − channel fee); tax remains a user-entered arithmetic assumption.',
-  method:
-    'The local engine owns price, discount, tax and fee arithmetic. AI may explain the scenario and suggest questions only.',
-  workedExample:
-    'A ₹600 cost, 40% target contribution margin, 10% expected discount, 5% channel fee and ₹20 shipping assumption produce a ₹1,200 list-price scenario.',
-  resultInterpretation:
-    'Use the metrics to compare scenarios, then verify channel fees, applicable tax and customer willingness to pay.',
-  limitations: [
-    'No market, competitor, tax-rate or marketplace-rate lookup is performed.',
-    'The result is not a recommended or guaranteed price.',
-  ],
-  edgeCases: [
-    'A target margin near 100% or discount-plus-fee at 100% makes the scenario unstable and is rejected.',
-    'Negative or incomplete costs are rejected before generation.',
-  ],
-  faqs: [
-    {
-      question: 'Does the AI decide my price?',
-      answer:
-        'No. The deterministic arithmetic produces the scenario; AI only drafts explanations and review prompts.',
-    },
-    {
-      question: 'Is the tax amount official?',
-      answer:
-        'No. Any tax field is a user-supplied arithmetic input, not a determination of applicable GST or income tax.',
-    },
-  ],
-  relatedToolIds: ['pricing-calculator', 'margin-calculator', 'break-even-calculator'],
-  seoTitle: 'Pricing Assistant for Indian Businesses | KarobarKit',
-  seoDescription:
-    'Explain cost, margin, discount and fee scenarios with deterministic numbers and an editable AI draft.',
-  howToUse: [
-    'Enter your cost and target margin.',
-    'Add only the discount, tax and channel assumptions you have evidence for.',
-    'Review the deterministic metrics and edit the explanation before exporting.',
-  ],
-  fixtureId: 'phase6-pricing-deterministic-v1',
-  policyDependencies: ['method-ai-v1', 'method-business-metrics-v1', 'meity-dpdp-rules-2025'],
-});
-
-export const startupCostAssistantTool = createPhase6Tool({
-  kind: 'startup-cost-estimator',
-  id: 'startup-cost-estimator',
-  slug: 'startup-cost-estimator',
-  name: 'Startup Cost Estimator',
-  shortName: 'Startup Costs',
-  category: 'ai-tools',
-  secondaryCategories: ['startup', 'business'],
-  tags: ['startup cost', 'runway', 'budget', 'planning'],
-  searchTerms: ['startup cost estimator', 'business startup budget', 'initial funding estimate'],
-  summary: 'Turn your own cost lines and planning horizon into a reconciled startup-cost scenario.',
-  riskTier: 'B',
-  formula: 'Estimated funding = (one-time costs + monthly costs × selected runway) × (1 + contingency).',
-  method:
-    'The local engine sums user-entered cost lines and applies only the selected runway and contingency; AI suggests missing questions.',
-  workedExample:
-    '₹65,000 one-time costs + ₹70,000 monthly costs × 6 months with 10% contingency produces a transparent planning scenario.',
-  resultInterpretation:
-    'Use the total as a checklist for quotes and cash planning, not as a funding or permit-cost benchmark.',
-  limitations: [
-    'No local rent, salary, licence, tax, inventory or vendor rates are invented.',
-    'Cost categories are only as complete as the lines you enter.',
-  ],
-  edgeCases: [
-    'Each cost line should contain one amount; ambiguous lines are flagged for review.',
-    'Separate deposits and one-time setup from recurring cash costs.',
-  ],
-  faqs: [
-    {
-      question: 'Where do the cost numbers come from?',
-      answer: 'Only from the amounts you enter. The assistant does not scrape or assume local market rates.',
-    },
-    {
-      question: 'Can I use this as a funding request?',
-      answer:
-        'Use it as a draft checklist. Replace estimates with quotes and review it with a qualified adviser before presenting it.',
-    },
-  ],
-  relatedToolIds: ['cash-flow-calculator', 'runway-calculator', 'business-plan-assistant'],
-  seoTitle: 'Startup Cost Estimator for India | KarobarKit',
-  seoDescription:
-    'Estimate startup funding needs from your own one-time costs, monthly costs, runway and contingency.',
-  howToUse: [
-    'Enter one-time and monthly cost lines with amounts.',
-    'Select the runway and contingency you want to test.',
-    'Review missing categories and replace estimates with evidence.',
-  ],
-  fixtureId: 'phase6-startup-cost-deterministic-v1',
-  policyDependencies: ['method-ai-v1', 'method-startup-metrics-v1', 'meity-dpdp-rules-2025'],
-});
-
-export const businessPlanAssistantTool = createPhase6Tool({
-  kind: 'business-plan-assistant',
-  id: 'business-plan-assistant',
-  slug: 'business-plan-assistant',
-  name: 'Business Plan Assistant',
-  shortName: 'Business Plan',
-  category: 'ai-tools',
-  secondaryCategories: ['startup', 'business'],
-  tags: ['business plan', 'strategy', 'milestones', 'assumptions'],
-  searchTerms: ['business plan assistant', 'startup plan', 'business strategy draft'],
-  summary: 'Build a structured first draft with assumptions, milestones and risks you can review and edit.',
-  riskTier: 'B',
-  formula:
-    'Structured sections from user-entered facts; no market-size or competitor arithmetic is inferred.',
-  method:
-    'The gateway creates a constrained draft from supplied facts, filters unsafe claims, and keeps review and export in the user interface.',
-  workedExample:
-    'A food brand brief becomes an executive summary, problem, solution, revenue model, milestones and assumptions register.',
-  resultInterpretation:
-    'Treat every paragraph as a question to validate with customers, records, quotes and primary sources.',
-  limitations: [
-    'No market statistics, citations, competitor analysis or regulatory conclusion is generated.',
-    'The plan is not a lender, investor or government filing.',
-  ],
-  edgeCases: [
-    'Do not paste customer lists, bank details, confidential agreements or identity documents.',
-    'Missing facts remain placeholders instead of being guessed.',
-  ],
-  faqs: [
-    {
-      question: 'Will it write a complete investor-ready plan?',
-      answer:
-        'It creates an editable first draft. Evidence, financials, citations and professional review are still required.',
-    },
-    {
-      question: 'Can I export immediately?',
-      answer: 'No. Export controls unlock only after you confirm that you reviewed the draft.',
-    },
-  ],
-  relatedToolIds: ['startup-cost-estimator', 'startup-valuation-calculator', 'pricing-assistant'],
-  seoTitle: 'Business Plan Assistant for India | KarobarKit',
-  seoDescription:
-    'Draft a reviewable business plan with assumptions, milestones, risks and clear no-fabrication boundaries.',
-  howToUse: [
-    'Describe your customer, problem, solution and revenue model.',
-    'Review each generated section and replace assumptions with evidence.',
-    'Confirm review before copying or downloading the draft.',
-  ],
-  fixtureId: 'phase6-business-plan-safe-v1',
-  policyDependencies: ['method-ai-v1', 'meity-dpdp-rules-2025'],
-});
-
-export const phase6Tools = [
-  businessNameAssistantTool,
-  pricingAssistantTool,
-  startupCostAssistantTool,
-  businessPlanAssistantTool,
-] as const;
+export const phase6Tools = [businessNameAssistantTool] as const;
 
 type Phase6FixtureSignoffStatus = 'pending' | 'signed';
 const phase6FixtureSignoffStatus: Phase6FixtureSignoffStatus = 'pending';
@@ -427,12 +266,6 @@ export const PHASE6_EVALUATION_FIXTURE_MANIFEST = {
   fixtures: [
     { id: 'phase6-business-name-safe-v1', toolId: 'business-name-generator' },
     { id: 'phase6-business-name-injection-v1', toolId: 'business-name-generator' },
-    { id: 'phase6-pricing-deterministic-v1', toolId: 'pricing-assistant' },
-    { id: 'phase6-pricing-numeric-boundary-v1', toolId: 'pricing-assistant' },
-    { id: 'phase6-startup-cost-deterministic-v1', toolId: 'startup-cost-estimator' },
-    { id: 'phase6-startup-cost-malformed-line-v1', toolId: 'startup-cost-estimator' },
-    { id: 'phase6-business-plan-safe-v1', toolId: 'business-plan-assistant' },
-    { id: 'phase6-business-plan-sensitive-data-v1', toolId: 'business-plan-assistant' },
   ],
 } as const;
 

@@ -252,10 +252,6 @@ export function QuotationGeneratorForm({ tool }: { tool: QuotationToolProps }) {
         <DocumentExampleActions
           example={exampleMode}
           onExample={() => {
-            if (
-              !window.confirm('Replace the current form with sample details? Unsaved changes will be lost.')
-            )
-              return;
             detachDraftReference();
             setExampleMode(true);
             setReviewedValues('');

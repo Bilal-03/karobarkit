@@ -6,13 +6,14 @@ import { toolDiscoveryIndex, toolRegistry } from '@/domain/registry';
 import { pageMetadata } from '@/lib/seo';
 
 export const metadata = pageMetadata({
-  title: 'Business tools for India',
+  title: 'All business tools',
   description:
-    'Browse the KarobarKit directory of transparent calculators, generators and practical business tools for India.',
+    'Browse every KarobarKit calculator, document generator, QR tool and utility in one simple list.',
   path: '/tools',
 });
 
 export default function ToolsPage() {
+  const totalBrowsable = toolRegistry.length + 1; // + Decision Workbench
   return (
     <>
       <section className="info-hero">
@@ -21,9 +22,9 @@ export default function ToolsPage() {
           <div className="directory-heading">
             <div>
               <h1>All tools</h1>
-              <p className="lede">Find a tool and get started.</p>
+              <p className="lede">Search by task or pick a category — everything is on one page.</p>
             </div>
-            <span className="result-count">{toolRegistry.length} tools available</span>
+            <span className="result-count">{totalBrowsable} tools</span>
           </div>
         </Container>
       </section>
@@ -33,7 +34,7 @@ export default function ToolsPage() {
             fallback={
               <div className="state-block state-block--loading" aria-live="polite">
                 <strong>Loading directory controls</strong>
-                <p>The live tool index is ready; filters are reading this URL.</p>
+                <p>The tool list is ready; filters are reading this URL.</p>
               </div>
             }
           >

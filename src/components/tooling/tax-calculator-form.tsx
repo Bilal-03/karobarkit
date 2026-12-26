@@ -50,7 +50,10 @@ function getFieldError(errors: FieldError[], field: string) {
 function formatMetric(metric: { value: string; format: 'currency' | 'percentage' | 'number' | 'text' }) {
   if (metric.format === 'currency') return formatIndianCurrency(metric.value);
   if (metric.format === 'percentage') return formatPercentage(metric.value);
-  if (metric.format === 'number') return formatIndianNumber(metric.value, { decimals: 2 });
+  if (metric.format === 'number') {
+    const isWhole = /^-?\d+(?:\.0+)?$/.test(metric.value.trim());
+    return formatIndianNumber(metric.value, { decimals: isWhole ? 0 : 2 });
+  }
   return metric.value;
 }
 

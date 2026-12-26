@@ -14,7 +14,7 @@ test.describe('Phase 5 startup and marketplace beta', () => {
     await expect(page.locator('form[data-interactive="true"]')).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('heading', { name: 'CAC Calculator' })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Try an example' }).click();
+    await page.getByRole('button', { name: 'Fill example' }).click();
     await page.getByRole('button', { name: 'Calculate scenario' }).click();
 
     await expect(page.getByText('₹5,000.00', { exact: true }).first()).toBeVisible();
@@ -35,7 +35,7 @@ test.describe('Phase 5 startup and marketplace beta', () => {
 
     await page.clock.setFixedTime(new Date('2026-10-31T12:00:00Z'));
     await page.reload();
-    await page.getByRole('button', { name: 'Try an example' }).click();
+    await page.getByRole('button', { name: 'Fill example' }).click();
     await page.locator('form details.field-group > summary').click();
     await page.getByRole('textbox', { name: /Category referral fee override/ }).fill('0');
     await page.getByRole('textbox', { name: /Weight-handling \/ shipping fee/ }).fill('0');

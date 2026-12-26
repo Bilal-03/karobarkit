@@ -11,11 +11,15 @@ interface ToolPageContractSource {
   seo: { title: string };
 }
 
+function stripBrandSuffix(title: string) {
+  return title.replace(/\s*[|·-]\s*KarobarKit\s*$/i, '').trim();
+}
+
 export function getToolPageRouteContract(tool: ToolPageContractSource): ToolPageRouteContract {
   return {
     slug: tool.slug,
     h1: tool.name,
-    title: tool.seo.title,
+    title: stripBrandSuffix(tool.seo.title),
     canonicalPath: `/tools/${tool.slug}`,
   };
 }

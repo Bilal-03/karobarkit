@@ -12,6 +12,12 @@ import {
   Building2,
 } from 'lucide-react';
 const icons = {
+  'billing-documents': Files,
+  'gst-salary': Receipt,
+  'pricing-business': Calculator,
+  'loans-finance': TrendingUp,
+  'qr-marketing': QrCode,
+  'files-utilities': Image,
   calculators: Calculator,
   business: TrendingUp,
   finance: Calculator,
@@ -30,6 +36,12 @@ const icons = {
   'hr-salary': Users,
   'marketing-digital': QrCode,
   'daily-utilities': Calculator,
+  file: Files,
+  receipt: Receipt,
+  calculator: Calculator,
+  trending: TrendingUp,
+  qr: QrCode,
+  image: Image,
 };
 export function ToolIcon({ category }: { category: string }) {
   const Icon = icons[category as keyof typeof icons] ?? Building2;

@@ -63,9 +63,6 @@ describe('tool registry contract', () => {
       'amazon-fees-calculator',
       'flipkart-fees-calculator',
       'business-name-generator',
-      'pricing-assistant',
-      'startup-cost-estimator',
-      'business-plan-assistant',
       'percentage-calculator',
       'discount-calculator',
       'area-converter',
@@ -95,7 +92,6 @@ describe('tool registry contract', () => {
       'rent-receipt-generator',
       'notice-period-calculator',
       'leave-balance-calculator',
-      'hsn-sac-finder',
       'gst-filing-due-date-calendar',
       'depreciation-calculator',
       'professional-tax-calculator',
@@ -167,9 +163,9 @@ describe('tool registry contract', () => {
   });
 
   it('keeps public definitions and the metadata-only build index separate', () => {
-    expect(allToolDefinitions).toHaveLength(83);
+    expect(allToolDefinitions).toHaveLength(79);
     expect(allToolDefinitions.filter((tool) => tool.featureFlag === 'regulated-utilities-wave')).toHaveLength(
-      6,
+      5,
     );
     expect(validateRegulatedUtilitiesGoldenFixtureManifest()).toBe(true);
     expect(
@@ -237,7 +233,6 @@ describe('tool registry contract', () => {
       'esop-calculator',
       'wage-slip-generator',
       'rent-receipt-generator',
-      'hsn-sac-finder',
       'gst-filing-due-date-calendar',
       'depreciation-calculator',
       'professional-tax-calculator',
@@ -265,7 +260,7 @@ describe('tool registry contract', () => {
           trust: expect.objectContaining({ effectiveFrom: '2026-03-16' }),
         }),
         expect.objectContaining({
-          id: 'pricing-assistant',
+          id: 'business-name-generator',
           kind: 'ai-assisted',
           featureFlag: 'phase6-ai-assistants',
           executionMode: 'network-required',
@@ -280,7 +275,7 @@ describe('tool registry contract', () => {
     expect(PHASE6_EVALUATION_FIXTURE_MANIFEST.status).toBe('pending');
     expect(PHASE6_EVALUATION_FIXTURE_MANIFEST.signature.status).toBe('pending');
     expect(PHASE6_EVALUATION_FIXTURE_MANIFEST.signature.reviewerName).toBeNull();
-    expect(PHASE6_EVALUATION_FIXTURE_MANIFEST.fixtures.length).toBeGreaterThanOrEqual(8);
+    expect(PHASE6_EVALUATION_FIXTURE_MANIFEST.fixtures.length).toBeGreaterThanOrEqual(2);
   });
 
   it('keeps slug, canonical path, title and H1 tied to one record', () => {
@@ -289,7 +284,8 @@ describe('tool registry contract', () => {
       expect(contract.slug).toBe(tool.slug);
       expect(contract.canonicalPath).toBe(`/tools/${tool.slug}`);
       expect(contract.h1).toBe(tool.name);
-      expect(contract.title).toBe(tool.seo.title);
+      expect(contract.title).toBe(tool.seo.title.replace(/\s*[|·-]\s*KarobarKit\s*$/i, '').trim());
+      expect(contract.title).not.toMatch(/KarobarKit\s*$/i);
       expect(getToolBySlug(contract.slug)?.id).toBe(tool.id);
     }
   });

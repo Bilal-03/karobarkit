@@ -1,18 +1,17 @@
 'use client';
-import { FieldGroups } from '@/components/ui/field-groups';
+import { ExampleButton, FieldGroups } from '@/components/ui/field-groups';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import {
+  assistantExampleValues,
   assistantFieldConfigs,
   validateAssistantInput,
   type AIAssistantInput,
   type AIAssistantKind,
   type AIAssistantResult,
-  type AssistantMetric,
   type AssistantFieldConfig,
 } from '@/domain/ai';
-import { formatIndianCurrency, formatIndianNumber, formatPercentage } from '@/domain/formatting/indian';
 import type { FieldError } from '@/domain/calculations/types';
 import { trackEvent } from '@/lib/analytics';
 
@@ -37,46 +36,11 @@ function getFieldError(errors: FieldError[], field: string) {
   return errors.find((error) => error.field === field)?.message;
 }
 
-function formatMetric(metric: AssistantMetric) {
-  if (metric.format === 'currency') return formatIndianCurrency(metric.value);
-  if (metric.format === 'percentage') return formatPercentage(metric.value);
-  if (metric.format === 'number') return formatIndianNumber(metric.value, { decimals: 2 });
-  return metric.value;
-}
-
 function draftText(result: AIAssistantResult) {
-  const sections = result.sections.flatMap((section) => [`${section.heading}:`, section.body]);
   const suggestions =
-    result.suggestions.length > 0 ? ['Suggestions:', ...result.suggestions.map((item) => `- ${item}`)] : [];
+    result.suggestions.length > 0 ? ['Name ideas:', ...result.suggestions.map((item) => `- ${item}`)] : [];
+  const sections = result.sections.flatMap((section) => [`${section.heading}:`, section.body]);
   return [result.title, result.summary, ...suggestions, ...sections].join('\n\n');
-}
-
-function providerLabel(result: AIAssistantResult) {
-  return result.provider === 'deterministic-fallback'
-    ? 'Deterministic fallback draft'
-    : `AI-generated draft via ${result.provider}`;
-}
-
-function reviewedExportText(kind: AIAssistantKind, result: AIAssistantResult, text: string) {
-  const metrics = result.metrics.length
-    ? [
-        'Deterministic metrics:',
-        ...result.metrics.map((metric) => `${metric.label}: ${formatMetric(metric)}`),
-      ]
-    : [];
-  const warnings = result.warnings.length
-    ? ['Review boundaries:', ...result.warnings.map((warning) => `- ${warning}`)]
-    : [];
-  return [
-    `KarobarKit ${kind} — ${providerLabel(result)}`,
-    `Prompt version: ${result.promptVersion}`,
-    'This artifact is a review-required planning draft, not professional advice.',
-    ...metrics,
-    ...warnings,
-    '',
-    'Draft:',
-    text,
-  ].join('\n');
 }
 
 function escapeCsv(value: string) {
@@ -114,7 +78,7 @@ function renderField(
   }
 
   if (field.type === 'textarea') {
-    return <TextareaField key={field.name} {...common} rows={4} />;
+    return <TextareaField key={field.name} {...common} rows={3} />;
   }
 
   return <InputField key={field.name} {...common} type="text" autoComplete="off" />;
@@ -122,51 +86,39 @@ function renderField(
 
 function downloadDraft(kind: AIAssistantKind, result: AIAssistantResult, text: string) {
   const rows = [
-    ['KarobarKit AI assistant draft', kind],
+    ['KarobarKit name ideas', kind],
     ['Provider mode', result.provider],
-    ['Prompt version', result.promptVersion],
-    ['Review status', 'User confirmed review before export'],
-    ['Draft disclaimer', 'Planning draft only; verify assumptions and claims independently.'],
+    ['Note', 'Creative suggestions only; check trademark and domain availability independently.'],
     [],
-    ['Draft', ''],
-    ...text.split('\n').map((line) => [line, '']),
-    [],
-    ['Deterministic metric', 'Value'],
-    ...result.metrics.map((item) => [item.label, formatMetric(item)]),
-    [],
-    ['Warnings', ''],
-    ...result.warnings.map((warning) => [warning, '']),
+    ...text.split('\n').map((line) => [line]),
   ];
   const csv = rows.map((row) => row.map((cell) => escapeCsv(String(cell))).join(',')).join('\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
-  anchor.download = `${kind}-draft.csv`;
+  anchor.download = 'business-name-ideas.csv';
   anchor.click();
   URL.revokeObjectURL(url);
 }
 
 export function AIAssistantForm({ kind, tool }: AIAssistantFormProps) {
   const fields = assistantFieldConfigs[kind];
-  const initialValues = useMemo(
-    () =>
-      (tool.defaultValues as AIAssistantInput) ??
-      Object.fromEntries(fields.map((field) => [field.name, field.defaultValue])),
-    [fields, tool.defaultValues],
+  const blankValues = useMemo(
+    () => Object.fromEntries(fields.map((field) => [field.name, field.defaultValue])),
+    [fields],
   );
-  const [values, setValues] = useState<AIAssistantInput>(initialValues);
+  const [values, setValues] = useState<AIAssistantInput>(blankValues);
   const [errors, setErrors] = useState<FieldError[]>([]);
   const [consent, setConsent] = useState(false);
   const [consentError, setConsentError] = useState<string | null>(null);
   const [result, setResult] = useState<AIAssistantResult | null>(null);
   const [editableDraft, setEditableDraft] = useState('');
   const [isEditing, setIsEditing] = useState(false);
-  const [reviewed, setReviewed] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [requestError, setRequestError] = useState<string | null>(null);
   const [actionStatus, setActionStatus] = useState<string | null>(null);
-  const [providerNotice, setProviderNotice] = useState('Checking the configured provider…');
+  const [providerDetail, setProviderDetail] = useState('Checking provider status…');
   const errorSummaryRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   const inputRevision = useRef(0);
@@ -188,21 +140,14 @@ export function AIAssistantForm({ kind, tool }: AIAssistantFormProps) {
       .then((status) => {
         if (!active) return;
         if (status.mode === 'deterministic-fallback') {
-          setProviderNotice(
-            'No provider key is configured; requests use the deterministic local fallback and are not sent to Gemini or Groq.',
-          );
+          setProviderDetail('No external AI key is configured; local template ideas are used instead.');
           return;
         }
-        const names = (status.providers ?? []).map((provider) => `${provider.provider} (${provider.model})`);
-        setProviderNotice(
-          `This deployment may send the listed fields to ${names.join(' or ')} through the server gateway. Provider retention and usage terms apply.`,
-        );
+        const names = (status.providers ?? []).map((provider) => provider.provider).join(' or ');
+        setProviderDetail(`Your brief is sent through our server to ${names}. Do not include private data.`);
       })
       .catch(() => {
-        if (active)
-          setProviderNotice(
-            'This deployment uses a server gateway. Do not enter confidential, identity, payment or credential data.',
-          );
+        if (active) setProviderDetail('Do not enter private, identity, payment or client details.');
       });
     return () => {
       active = false;
@@ -219,11 +164,17 @@ export function AIAssistantForm({ kind, tool }: AIAssistantFormProps) {
     inputRevision.current += 1;
     setValues((current) => ({ ...current, [field]: value }));
     setResult(null);
-    setReviewed(false);
     setEditableDraft('');
     setErrors((current) => current.filter((error) => error.field !== field));
     setRequestError(null);
     setActionStatus(null);
+  }
+
+  function fillExample() {
+    inputRevision.current += 1;
+    setValues({ ...assistantExampleValues[kind] });
+    setErrors([]);
+    setRequestError(null);
   }
 
   async function generateDraft() {
@@ -246,20 +197,18 @@ export function AIAssistantForm({ kind, tool }: AIAssistantFormProps) {
       };
       if (!response.ok || !body.ok || !body.result) {
         if (body.fieldErrors && submittedRevision === inputRevision.current) setErrors(body.fieldErrors);
-        throw new Error(body.error || 'The assistant could not generate a draft.');
+        throw new Error(body.error || 'Could not generate name ideas.');
       }
       if (submittedRevision !== inputRevision.current) return;
       setResult(body.result);
       setEditableDraft(draftText(body.result));
-      setReviewed(false);
       setIsEditing(false);
-      setActionStatus(null);
       window.requestAnimationFrame(() => focusResult(resultRef.current));
       trackEvent('tool_completed', { toolId: tool.id });
       trackEvent('result_generated', { toolId: tool.id });
     } catch (error) {
       if (submittedRevision === inputRevision.current)
-        setRequestError(error instanceof Error ? error.message : 'The assistant could not generate a draft.');
+        setRequestError(error instanceof Error ? error.message : 'Could not generate name ideas.');
     } finally {
       setIsGenerating(false);
     }
@@ -270,7 +219,7 @@ export function AIAssistantForm({ kind, tool }: AIAssistantFormProps) {
     setErrors([]);
     setRequestError(null);
     if (!consent) {
-      setConsentError('Confirm the data-use notice before sending a request.');
+      setConsentError('Please confirm before sending your brief.');
       return;
     }
     setConsentError(null);
@@ -287,13 +236,12 @@ export function AIAssistantForm({ kind, tool }: AIAssistantFormProps) {
   }
 
   async function copyDraft() {
-    if (!result || !reviewed) return;
-    const exportText = reviewedExportText(kind, result, editableDraft);
+    if (!result) return;
     if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(exportText);
+      await navigator.clipboard.writeText(editableDraft);
     } else {
       const helper = document.createElement('textarea');
-      helper.value = exportText;
+      helper.value = editableDraft;
       helper.setAttribute('readonly', 'true');
       helper.style.position = 'fixed';
       helper.style.opacity = '0';
@@ -302,34 +250,21 @@ export function AIAssistantForm({ kind, tool }: AIAssistantFormProps) {
       document.execCommand('copy');
       helper.remove();
     }
-    setActionStatus('Reviewed draft copied.');
+    setActionStatus('Copied to clipboard.');
     trackEvent('result_copied', { toolId: tool.id });
   }
-
-  function exportDraft() {
-    if (!result || !reviewed) return;
-    downloadDraft(kind, result, editableDraft);
-    setActionStatus('Reviewed draft downloaded.');
-    trackEvent('result_downloaded', { toolId: tool.id });
-  }
-
-  const fieldLabels = fields.map((field) => field.label).join(', ');
 
   return (
     <div className="calculator-layout ai-assistant-layout">
       <section className="calculator-card" aria-labelledby="ai-assistant-form-title">
-        <div className="calculator-card__heading">
-          <div>
-            <p className="eyebrow">Phase 6 AI beta</p>
-            <h2 id="ai-assistant-form-title">Describe what you need</h2>
-          </div>
-          <span className="local-badge">Server gateway</span>
+        <div className="studio-card-heading">
+          <h2 id="ai-assistant-form-title">Describe your business</h2>
+          <ExampleButton onClick={fillExample} />
         </div>
-        <details className="field-group" id="ai-processing-details">
-          <summary>AI processing details</summary>
-          <p>Your brief includes: {fieldLabels}.</p>
-          <p>{providerNotice}</p>
-        </details>
+        <p className="reference-note">
+          Uses AI on our server — avoid private or client details.{' '}
+          <a href={`/tools/${tool.id}/help#source-register`}>Details</a>
+        </p>
         <form onSubmit={onSubmit} noValidate>
           <ErrorSummary ref={errorSummaryRef} errors={errors} />
           <FieldGroups
@@ -340,7 +275,7 @@ export function AIAssistantForm({ kind, tool }: AIAssistantFormProps) {
           />
           <CheckboxField
             id="ai-consent"
-            label="I agree to send this brief to the AI provider."
+            label="I understand this brief is processed on the server to generate name ideas."
             checked={consent}
             onChange={(event) => {
               setConsent(event.target.checked);
@@ -348,9 +283,12 @@ export function AIAssistantForm({ kind, tool }: AIAssistantFormProps) {
             }}
             error={consentError ?? undefined}
           />
-          <Button type="submit" fullWidth disabled={isGenerating}>
-            {isGenerating ? 'Generating draft…' : result ? 'Generate again' : 'Generate draft'}
-          </Button>
+          <div className="studio-form-actions">
+            <Button type="submit" fullWidth disabled={isGenerating}>
+              {isGenerating ? 'Generating names…' : result ? 'Generate more names' : 'Generate names'}
+            </Button>
+          </div>
+          <p className="context-note">{providerDetail}</p>
         </form>
       </section>
 
@@ -361,96 +299,40 @@ export function AIAssistantForm({ kind, tool }: AIAssistantFormProps) {
         aria-labelledby="ai-assistant-result-title"
       >
         {requestError ? (
-          <StateBlock
-            titleId="ai-assistant-result-title"
-            title="The draft could not be generated"
-            tone="error"
-          >
+          <StateBlock titleId="ai-assistant-result-title" title="Could not generate names" tone="error">
             {requestError}
           </StateBlock>
         ) : result ? (
           <>
-            <div className="calculator-result__heading">
-              <div>
-                <p className="eyebrow">{providerLabel(result)}</p>
-                <h2 id="ai-assistant-result-title">{result.title}</h2>
-              </div>
-              <span className="result-status">
-                {result.provider === 'deterministic-fallback' ? 'Fallback' : result.provider}
+            <div className="studio-card-heading">
+              <h2 id="ai-assistant-result-title">{result.title}</h2>
+              <span className="local-badge">
+                {result.provider === 'deterministic-fallback' ? 'Local template' : 'AI ideas'}
               </span>
             </div>
-            <div className="notice notice--muted" role="status">
-              <strong>Review before use</strong>
-              <p>
-                This wording is a draft. Numbers shown below come from deterministic local arithmetic where
-                applicable; the provider never owns those calculations.
-              </p>
-            </div>
             <p className="ai-assistant-summary">{result.summary}</p>
-            {result.metrics.length > 0 ? (
-              <dl className="result-breakdown">
-                {result.metrics.map((item) => (
-                  <div key={item.label}>
-                    <dt>{item.label}</dt>
-                    <dd>{formatMetric(item)}</dd>
-                  </div>
-                ))}
-              </dl>
-            ) : null}
             {result.suggestions.length > 0 ? (
-              <div className="content-card">
-                <h3>Suggestions</h3>
-                <ul className="plain-list">
-                  {result.suggestions.map((suggestion) => (
-                    <li key={suggestion}>{suggestion}</li>
-                  ))}
-                </ul>
-              </div>
+              <ul className="plain-list name-suggestions">
+                {result.suggestions.map((suggestion) => (
+                  <li key={suggestion}>{suggestion}</li>
+                ))}
+              </ul>
             ) : null}
-            <div className="content-card ai-assistant-draft">
-              <div className="calculator-result__heading">
-                <h3>Editable draft</h3>
-                <Button type="button" variant="ghost" onClick={() => setIsEditing((current) => !current)}>
-                  {isEditing ? 'Preview draft' : 'Edit draft'}
-                </Button>
-              </div>
-              {isEditing ? (
-                <TextareaField
-                  id="editable-draft"
-                  label="Draft text"
-                  value={editableDraft}
-                  onChange={(event) => {
-                    setEditableDraft(event.target.value);
-                    setReviewed(false);
-                  }}
-                  help="You can edit this text locally. Changes are not sent back to the provider."
-                  rows={14}
-                />
-              ) : (
-                <pre className="ai-assistant-draft__preview">{editableDraft}</pre>
-              )}
-            </div>
-            {result.warnings.length > 0 ? (
-              <div className="warning-block" role="note">
-                <strong>Review boundaries</strong>
-                <ul className="plain-list">
-                  {result.warnings.map((warning) => (
-                    <li key={warning}>{warning}</li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-            <CheckboxField
-              id="draft-reviewed"
-              label="I reviewed this draft and its assumptions; unlock copy and CSV export."
-              checked={reviewed}
-              onChange={(event) => setReviewed(event.target.checked)}
-            />
+            <details className="field-group">
+              <summary>{isEditing ? 'Hide editable text' : 'Edit or copy full list'}</summary>
+              <TextareaField
+                id="editable-draft"
+                label="Editable list"
+                value={editableDraft}
+                onChange={(event) => setEditableDraft(event.target.value)}
+                rows={8}
+              />
+            </details>
             <div className="inline-actions">
-              <Button type="button" variant="secondary" onClick={() => void copyDraft()} disabled={!reviewed}>
-                Copy reviewed draft
+              <Button type="button" variant="secondary" onClick={() => void copyDraft()}>
+                Copy ideas
               </Button>
-              <Button type="button" variant="ghost" onClick={exportDraft} disabled={!reviewed}>
+              <Button type="button" variant="ghost" onClick={() => downloadDraft(kind, result, editableDraft)}>
                 Download CSV
               </Button>
             </div>
@@ -459,15 +341,13 @@ export function AIAssistantForm({ kind, tool }: AIAssistantFormProps) {
                 {actionStatus}
               </p>
             ) : null}
-            <p className="last-reviewed">
-              Prompt version {result.promptVersion} · Fields redacted:{' '}
-              {result.redactedFields.length || 'none'}
+            <p className="context-note">
+              Creative suggestions only — check trademark, company-name and domain availability independently.
             </p>
           </>
         ) : (
-          <StateBlock titleId="ai-assistant-result-title" title="Your draft will appear here">
-            Complete the brief, accept the data-use notice and generate a first draft. You can edit it before
-            any export.
+          <StateBlock titleId="ai-assistant-result-title" title="Your name ideas will appear here">
+            Enter what your business does (or try Fill example) to get a fresh shortlist.
           </StateBlock>
         )}
       </section>

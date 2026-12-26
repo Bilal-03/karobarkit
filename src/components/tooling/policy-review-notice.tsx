@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useSyncExternalStore, type ReactNode } from 'react';
 
 const policyTools = new Set([
@@ -14,7 +15,6 @@ const policyTools = new Set([
   'ctc-calculator',
   'pf-calculator',
   'gratuity-calculator',
-  'hsn-sac-finder',
   'depreciation-calculator',
   'professional-tax-calculator',
   'msme-late-payment-interest-calculator',
@@ -30,11 +30,13 @@ function reviewDueOn(lastVerified: string, cadenceDays: number) {
 
 export function PolicyReviewNotice({
   toolId,
+  slug,
   lastVerified,
   cadenceDays,
   children,
 }: {
   toolId: string;
+  slug?: string;
   lastVerified: string;
   cadenceDays: number;
   children?: ReactNode;
@@ -60,11 +62,16 @@ export function PolicyReviewNotice({
   return (
     <>
       {showNotice ? (
-        <div className="notice" role="status">
-          <strong>Using bundled reference rates.</strong> Last reviewed {lastVerified}. Calculations remain
-          available for this project; the bundled rules may not include later changes.
-          {manualOverrideTools.has(toolId) && ' You can enter current seller-dashboard fees as overrides.'}
-        </div>
+        <p className="reference-note" role="status">
+          Reference rules · last reviewed {lastVerified} — verify before filing.
+          {manualOverrideTools.has(toolId) ? ' Override with your seller-dashboard fee if updated.' : null}
+          {slug ? (
+            <>
+              {' '}
+              <Link href={`/tools/${slug}/help#source-register`}>Details</Link>
+            </>
+          ) : null}
+        </p>
       ) : null}
       {children}
     </>

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import { getSitemapPaths } from '@/app/sitemap';
-import { categoryNames, categoryRegistry, getToolsByCategory, toolRegistry } from '@/domain/registry';
+import { categoryNames, categoryRegistry, toolRegistry } from '@/domain/registry';
+import { taskGroups } from '@/domain/registry/presentation';
+import { getToolPageRouteContract } from '@/lib/route-contract';
 import { pageMetadata } from '@/lib/seo';
 import {
   breadcrumbStructuredData,
@@ -20,18 +22,23 @@ describe('SEO discovery contracts', () => {
     expect(metadata.twitter).toMatchObject({ title: 'Example', description: 'Useful description' });
   });
 
-  it('includes every live tool and populated category once, and excludes thin pages and search', () => {
+  it('strips trailing KarobarKit brand suffix so the layout template never double-brands titles', () => {
+    for (const tool of toolRegistry) {
+      const contract = getToolPageRouteContract(tool);
+      expect(contract.title).not.toMatch(/KarobarKit\s*$/i);
+    }
+  });
+
+  it('includes every live tool and the 6 unified categories once, and excludes removed pages and search', () => {
     const paths = getSitemapPaths();
     expect(new Set(paths).size).toBe(paths.length);
     expect(paths).not.toContain('/search');
+    expect(paths).not.toContain('/case-study');
+    expect(paths).not.toContain('/product-studio');
+    expect(paths).not.toContain('/research');
+    expect(paths).not.toContain('/freelancers');
     for (const tool of toolRegistry) expect(paths).toContain(`/tools/${tool.slug}`);
-    for (const category of categoryRegistry) {
-      if (getToolsByCategory(category.slug).length > 0) {
-        expect(paths).toContain(`/categories/${category.slug}`);
-      } else {
-        expect(paths).not.toContain(`/categories/${category.slug}`);
-      }
-    }
+    for (const group of taskGroups) expect(paths).toContain(`/categories/${group.id}`);
   });
 
   it('derives the category directory copy from the registry', () => {

@@ -20,7 +20,7 @@ test('light and dark design references and zoom reflow', async ({ page }, info) 
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       if (name === 'gst' || name === 'emi') {
         await expect(page.locator('form[data-interactive=true]')).toBeVisible();
-        await page.getByRole('button', { name: 'Try an example' }).click();
+        await page.getByRole('button', { name: 'Fill example' }).click();
         await expect(page.locator('.studio-result-summary,.result-panel').first()).toBeVisible();
       }
       await expect(page.locator('.studio-reveal').first()).toHaveCSS('opacity', '1');

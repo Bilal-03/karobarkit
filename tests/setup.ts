@@ -38,3 +38,24 @@ Object.defineProperty(window, 'scrollTo', {
   writable: true,
   value: vi.fn(),
 });
+
+if (typeof globalThis.localStorage === 'undefined' || typeof globalThis.localStorage.clear !== 'function') {
+  const store = new Map<string, string>();
+  const proto = Object.getPrototypeOf(window.sessionStorage) ?? Storage.prototype;
+  const memoryStorage = Object.create(proto) as Storage;
+  Object.defineProperties(memoryStorage, {
+    length: { configurable: true, get: () => store.size },
+    clear: { configurable: true, value: () => store.clear() },
+    getItem: { configurable: true, value: (key: string) => store.get(key) ?? null },
+    key: { configurable: true, value: (index: number) => [...store.keys()][index] ?? null },
+    removeItem: { configurable: true, value: (key: string) => store.delete(key) },
+    setItem: {
+      configurable: true,
+      value: (key: string, value: string) => {
+        store.set(key, String(value));
+      },
+    },
+  });
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: memoryStorage });
+  Object.defineProperty(window, 'localStorage', { configurable: true, value: memoryStorage });
+}

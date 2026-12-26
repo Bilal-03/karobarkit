@@ -13,12 +13,15 @@ import {
 } from '@/domain/registry';
 
 describe('retail and workplace tool forms', () => {
-  it('generates a price-tag preview through the shared document renderer', async () => {
+  it('starts blank and generates a price-tag preview through the shared document renderer', async () => {
     const user = userEvent.setup();
     render(<WorkplaceDocumentForm kind="price-tag" tool={priceTagTool} />);
 
+    expect(screen.getByRole('textbox', { name: 'Business name' })).toHaveValue('');
     await user.type(screen.getByRole('textbox', { name: 'Business name' }), 'Shop');
     await user.type(screen.getByRole('textbox', { name: 'Product name' }), 'Notebook');
+    await user.type(screen.getByRole('spinbutton', { name: 'MRP' }), '1000');
+    await user.type(screen.getByRole('spinbutton', { name: 'Offer price' }), '900');
     await user.click(screen.getByRole('button', { name: 'Generate price tag' }));
 
     expect(await screen.findByText('Price Tag')).toBeInTheDocument();
@@ -30,7 +33,7 @@ describe('retail and workplace tool forms', () => {
     const user = userEvent.setup();
     render(<WorkplaceCalculatorForm kind="notice-period" tool={noticePeriodTool} />);
 
-    await user.click(screen.getByRole('button', { name: 'Try an example' }));
+    await user.click(screen.getByRole('button', { name: 'Fill example' }));
     await user.click(screen.getByRole('button', { name: 'Calculate locally' }));
 
     expect(await screen.findByText('9 September 2026')).toBeInTheDocument();
@@ -41,14 +44,14 @@ describe('retail and workplace tool forms', () => {
     const user = userEvent.setup();
     render(<WorkplaceCalculatorForm kind="leave-balance" tool={leaveBalanceTool} />);
 
-    await user.click(screen.getByRole('button', { name: 'Try an example' }));
+    await user.click(screen.getByRole('button', { name: 'Fill example' }));
     await user.click(screen.getByRole('button', { name: 'Calculate balance' }));
 
     expect(await screen.findByText('12 days')).toBeInTheDocument();
     expect(screen.getByText(/employer leave ledger/)).toBeInTheDocument();
   });
 
-  it('adds and calculates multiple purchase-order lines', async () => {
+  it('adds and calculates multiple purchase-order lines from a blank start', async () => {
     render(<WorkplaceDocumentForm kind="purchase-order" tool={purchaseOrderTool} />);
 
     fireEvent.change(screen.getByRole('textbox', { name: 'Buyer name' }), {
@@ -63,7 +66,16 @@ describe('retail and workplace tool forms', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Supplier address' }), {
       target: { value: 'Supplier address' },
     });
+    fireEvent.change(screen.getByRole('textbox', { name: 'PO number' }), {
+      target: { value: 'PO-101' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.change(document.getElementById('workplace-item-0-description') as HTMLInputElement, {
+      target: { value: 'First item' },
+    });
+    fireEvent.change(document.getElementById('workplace-item-0-unit-price') as HTMLInputElement, {
+      target: { value: '100' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Add item' }));
     const secondDescription = document.getElementById('workplace-item-1-description') as HTMLInputElement;
     const secondPrice = document.getElementById('workplace-item-1-unit-price') as HTMLInputElement;
@@ -81,6 +93,8 @@ describe('retail and workplace tool forms', () => {
 
     await user.type(screen.getByRole('textbox', { name: 'Business name' }), 'Cafe');
     await user.click(screen.getByRole('button', { name: 'Next' }));
+    await user.type(screen.getByRole('textbox', { name: 'Section heading' }), 'Drinks');
+    await user.type(screen.getByRole('textbox', { name: 'Item 1 name' }), 'Coffee');
     await user.click(screen.getByRole('button', { name: 'Add menu item' }));
     await user.type(screen.getByRole('textbox', { name: 'Item 2 name' }), 'Tea');
     await user.click(screen.getByRole('button', { name: 'Add menu section' }));

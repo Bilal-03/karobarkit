@@ -26,7 +26,7 @@ test.describe('Phase 2 business economics', () => {
   test('supports an explicit tab-only handoff of matching assumptions', async ({ page }) => {
     await page.goto('/tools/pricing-calculator');
     await waitForInteractive(page);
-    await page.getByRole('button', { name: 'Try an example' }).click();
+    await page.getByRole('button', { name: 'Fill example' }).click();
     await page.getByRole('button', { name: 'Calculate scenario' }).click();
     await expect(page.getByText('₹1,180.00')).toBeVisible();
     await page.getByRole('button', { name: 'Save for a related tool' }).click();

@@ -6,7 +6,7 @@ test.describe('Phase 4 HRA controlled beta', () => {
     await page.goto('/tools/hra-calculator');
     await expect(page.getByText(/Using bundled reference rates/)).toBeVisible();
     await expect(page.locator('form[data-interactive="true"]')).toBeVisible({ timeout: 30_000 });
-    await page.getByRole('button', { name: 'Try an example' }).click();
+    await page.getByRole('button', { name: 'Fill example' }).click();
     await page.getByRole('button', { name: 'Calculate HRA exemption' }).click();
 
     await expect(page.getByRole('heading', { name: 'HRA exemption illustration' })).toBeVisible();

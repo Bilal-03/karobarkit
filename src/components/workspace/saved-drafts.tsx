@@ -7,23 +7,34 @@ export function draftHref(id: string, kind: DraftKind) {
 }
 export function SavedDrafts({ compact = false }: { compact?: boolean }) {
   const [drafts, setDrafts] = useState<Workspace['drafts']>([]);
-  const [message, setMessage] = useState('Loading saved drafts…');
+  const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState(false);
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       try {
         setDrafts(readWorkspace().drafts);
-        setMessage('');
       } catch {
-        setMessage('Saved drafts could not be read. Open Saved drafts for recovery options.');
+        setError(true);
+      } finally {
+        setLoaded(true);
       }
     });
     return () => cancelAnimationFrame(frame);
   }, []);
+  if (compact && !error && (!loaded || drafts.length === 0)) {
+    return (
+      <p className="home-drafts-quiet">
+        Have saved work on this device? <Link href="/workspace">Open saved drafts →</Link>
+      </p>
+    );
+  }
   return (
     <>
-      <p>Saved only when you choose, in this browser. No account or cloud backup.</p>
-      {message ? (
-        <p role="status">{message}</p>
+      <h2>Saved drafts on this device</h2>
+      {error ? (
+        <p role="status">
+          Saved drafts could not be read. <Link href="/workspace">Open recovery options →</Link>
+        </p>
       ) : drafts.length ? (
         <ul className="saved-draft-list">
           {(compact ? drafts.slice(-3).reverse() : drafts).map((d) => (
@@ -35,7 +46,9 @@ export function SavedDrafts({ compact = false }: { compact?: boolean }) {
       ) : (
         <p>No drafts yet. Choose Save draft while preparing a quotation, invoice or receipt.</p>
       )}
-      <Link href="/workspace">View saved drafts</Link>
+      <Link className="text-link" href="/workspace">
+        Manage saved drafts →
+      </Link>
     </>
   );
 }

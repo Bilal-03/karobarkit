@@ -12,7 +12,7 @@ describe('focused GST workspace', () => {
   it('starts empty and calculates an explicit example without reference sections', async () => {
     render(<GstCalculatorForm tool={gstTool} />);
     expect(screen.getByRole('textbox', { name: /^Amount/ })).toHaveValue('');
-    fireEvent.click(screen.getByRole('button', { name: 'Try an example' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Fill example' }));
     expect(await screen.findByText('₹1,180.00')).toBeInTheDocument();
     expect(screen.getByText('₹180.00')).toBeInTheDocument();
     expect(screen.queryByText(/Supporting official sources/)).not.toBeInTheDocument();

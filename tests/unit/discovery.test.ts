@@ -94,7 +94,6 @@ describe('tool discovery', () => {
       'pf-calculator',
       'gratuity-calculator',
       'esop-calculator',
-      'hsn-sac-finder',
       'gst-filing-due-date-calendar',
       'depreciation-calculator',
       'professional-tax-calculator',

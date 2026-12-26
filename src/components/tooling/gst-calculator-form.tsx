@@ -137,8 +137,8 @@ export function GstCalculatorForm({ tool }: GstCalculatorFormProps) {
           <ExampleButton onClick={() => setValues({ ...initialValues })} />
         </div>
         {freshness.isStale && (
-          <p className="notice" role="status">
-            Rate review is due. Verify the rate before using this estimate.
+          <p className="reference-note" role="status">
+            Reference rate table · last reviewed {policy.lastVerifiedOn} — verify your rate before filing.
           </p>
         )}
         <form
@@ -179,6 +179,9 @@ export function GstCalculatorForm({ tool }: GstCalculatorFormProps) {
             onChange={(value) => updateValue('ratePresetId', value)}
             error={rateError}
           />
+          {!selectedRateIsCustom && (
+            <p className="context-note">Need 0%, 3%, 12%, 28% or 40%? Choose Custom.</p>
+          )}
           {selectedRateIsCustom && (
             <>
               <InputField

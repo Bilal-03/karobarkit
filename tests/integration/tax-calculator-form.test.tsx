@@ -15,7 +15,7 @@ describe('tax calculator form integration', () => {
   it('explains the full tax total including cess and tax credits', async () => {
     const user = userEvent.setup();
     render(<TaxCalculatorForm kind="income-tax" tool={incomeTaxTool} />);
-    await user.click(screen.getByRole('button', { name: 'Try an example' }));
+    await user.click(screen.getByRole('button', { name: 'Fill example' }));
     fireEvent.change(document.getElementById('salaryIncome')!, { target: { value: '1800000' } });
     await user.click(screen.getByRole('button', { name: 'Calculate estimate' }));
     expect(await screen.findByText('Health and education cess')).toBeInTheDocument();
@@ -38,7 +38,7 @@ describe('tax calculator form integration', () => {
         }}
       />,
     );
-    await user.click(screen.getByRole('button', { name: 'Try an example' }));
+    await user.click(screen.getByRole('button', { name: 'Fill example' }));
     await user.click(screen.getByRole('button', { name: 'Calculate HRA exemption' }));
     expect((await screen.findAllByText('₹1,20,000.00')).length).toBeGreaterThan(0);
     expect(screen.getByText(/This project estimate uses bundled rules/)).toBeInTheDocument();
@@ -58,7 +58,7 @@ describe('tax calculator form integration', () => {
         }}
       />,
     );
-    await user.click(screen.getByRole('button', { name: 'Try an example' }));
+    await user.click(screen.getByRole('button', { name: 'Fill example' }));
     fireEvent.change(screen.getByRole('combobox', { name: /Tax regime/i }), { target: { value: 'new' } });
     await user.click(screen.getByRole('button', { name: 'Calculate HRA exemption' }));
     expect((await screen.findAllByText('₹0.00')).length).toBeGreaterThan(0);
@@ -78,7 +78,7 @@ describe('tax calculator form integration', () => {
         }}
       />,
     );
-    await user.click(screen.getByRole('button', { name: 'Try an example' }));
+    await user.click(screen.getByRole('button', { name: 'Fill example' }));
     await user.click(screen.getByRole('button', { name: 'Calculate estimate' }));
     expect(await screen.findByText(/This project estimate uses bundled rules/)).toBeInTheDocument();
     fireEvent.change(screen.getByRole('combobox', { name: /Payee residency/i }), {

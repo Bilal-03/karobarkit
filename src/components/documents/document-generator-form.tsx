@@ -281,25 +281,19 @@ export function DocumentGeneratorForm({ kind, tool }: { kind: DocumentKind; tool
           <span className="local-badge">Runs locally</span>
         </div>
 
-        {!isLetterhead && (
-          <SavedBusinessDetails
-            values={values}
-            disabled={exampleMode}
-            onLoad={(next) => {
-              setValues(next);
-              clearErrors();
-              setExportError(null);
-            }}
-          />
-        )}
+        <SavedBusinessDetails
+          values={values}
+          disabled={exampleMode}
+          onLoad={(next) => {
+            setValues(next);
+            clearErrors();
+            setExportError(null);
+          }}
+        />
         {!isLetterhead && (
           <DocumentExampleActions
             example={exampleMode}
             onExample={() => {
-              if (
-                !window.confirm('Replace the current form with sample details? Unsaved changes will be lost.')
-              )
-                return;
               detachDraftReference();
               setExampleMode(true);
               setReviewedValues('');

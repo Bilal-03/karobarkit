@@ -2,13 +2,11 @@ import {
   calculateCurrencyConversion,
   calculateDepreciation,
   calculateGstDueDate,
-  calculateHsn,
   calculateMsmeInterest,
   calculateProfessionalTax,
   currencyInputSchema,
   depreciationInputSchema,
   gstDueDateInputSchema,
-  hsnInputSchema,
   msmeInterestInputSchema,
   professionalTaxInputSchema,
   type CurrencyInput,
@@ -17,8 +15,6 @@ import {
   type DepreciationResult,
   type GstDueDateInput,
   type GstDueDateResult,
-  type HsnInput,
-  type HsnResult,
   type MsmeInterestInput,
   type MsmeInterestResult,
   type ProfessionalTaxInput,
@@ -26,7 +22,6 @@ import {
   validateCurrencyInput,
   validateDepreciationInput,
   validateGstDueDateInput,
-  validateHsnInput,
   validateMsmeInterestInput,
   validateProfessionalTaxInput,
 } from '@/domain/calculations/regulated-utilities';
@@ -43,18 +38,6 @@ import { liveLocalMetadata, sharedAnalyticsPolicy } from '../shared';
 
 export const REGULATED_UTILITIES_WAVE = REGULATED_UTILITIES_FEATURE_FLAG;
 export const REGULATED_UTILITIES_REVIEWED_ON = REGULATED_UTILITIES_LAST_REVIEWED;
-
-const hsnSource: SourceReference = {
-  id: 'cbic-hsn-sac-reference-2026',
-  title: 'CBIC GST goods and services reference portal',
-  publisher: 'Central Board of Indirect Taxes and Customs',
-  url: 'https://cbic-gst.gov.in/gst-goods-services-rates.html',
-  lastChecked: REGULATED_UTILITIES_REVIEWED_ON,
-  evidenceLevel: 'official',
-  authority: 'CBIC',
-  documentType: 'official-page',
-  notes: 'The bundled rows are a small reference search fixture, not an exhaustive classification dataset.',
-};
 
 const gstCalendarSource: SourceReference = {
   id: 'gst-portal-return-calendar-2026',
@@ -245,59 +228,6 @@ function createRegulatedTool<TInput, TResult>(
       'Controlled beta reference utility. It is not a filing, classification, eligibility, tax, legal, accounting or settlement determination. Verify current official material and records before acting.',
   };
 }
-
-export const hsnSacFinderTool = createRegulatedTool<HsnInput, HsnResult>({
-  id: 'hsn-sac-finder',
-  slug: 'hsn-sac-finder',
-  kind: 'data-backed',
-  ui: { adapter: 'regulated-utility', variant: 'hsn-sac' },
-  name: 'HSN/SAC Reference Samples',
-  shortName: 'HSN/SAC Samples',
-  category: 'gst-tax',
-  categoryLabel: 'GST & Tax',
-  secondaryCategories: ['ecommerce'],
-  tags: ['hsn', 'sac', 'gst', 'classification', 'search'],
-  searchTerms: ['hsn code finder', 'sac code search', 'gst classification reference'],
-  summary: 'Search a small versioned HSN/SAC reference fixture by code or keyword.',
-  riskTier: 'D',
-  method: 'Case-insensitive local search across versioned bundled code, description and keyword fields.',
-  capabilities: ['bundled-data'],
-  executionMode: 'local-with-bundled-data',
-  policyKey: 'hsn',
-  defaultValues: { query: 'wheat', kind: 'all' },
-  inputSchema: hsnInputSchema,
-  validate: validateHsnInput,
-  calculate: (input) => calculateHsn(input),
-  renderResult: (result) => `${result.matches.length} reference matches`,
-  limitations: [
-    'The fixture is not exhaustive and does not decide classification, rate, exemption or filing treatment.',
-    'Descriptions and keywords are intentionally bounded until a named reviewer approves a complete official dataset.',
-  ],
-  seoTitle: 'HSN/SAC Reference Samples India | KarobarKit',
-  seoDescription: 'Search a versioned local HSN/SAC reference fixture with explicit classification limits.',
-  relatedToolIds: ['gst-calculator', 'gst-invoice-generator'],
-  howToUse: [
-    'Enter a code or plain-language keyword.',
-    'Filter goods, services or all reference rows.',
-    'Verify any candidate against the current official tariff and transaction facts.',
-  ],
-  formula: 'Match = code or description/keyword contains the normalized query',
-  workedExample:
-    'Searching “bread” returns the bundled bakery reference row, with a notice if its review is overdue.',
-  resultInterpretation: 'A match is a research starting point, not a classification conclusion.',
-  edgeCases: [
-    'No result means only that the bounded fixture has no match.',
-    'Multiple matches require independent review.',
-  ],
-  faqs: [
-    {
-      question: 'Can I use this result on an invoice?',
-      answer: 'Not without checking the current official classification and the actual goods or service.',
-    },
-  ],
-  sources: [hsnSource],
-  privacyNote: localPrivacy,
-});
 
 export const gstDueDateTool = createRegulatedTool<GstDueDateInput, GstDueDateResult>({
   id: 'gst-filing-due-date-calendar',
@@ -601,7 +531,6 @@ export const currencyConverterTool = createRegulatedTool<CurrencyInput, Currency
 });
 
 export const regulatedUtilitiesTools = [
-  hsnSacFinderTool,
   gstDueDateTool,
   depreciationTool,
   professionalTaxTool,
@@ -610,8 +539,6 @@ export const regulatedUtilitiesTools = [
 ] as const;
 
 export const REGULATED_UTILITIES_GOLDEN_FIXTURE_MANIFEST = [
-  { id: 'hsn-sac-finder-base-case', toolId: 'hsn-sac-finder', expectedPolicyState: 'fresh' },
-  { id: 'hsn-sac-finder-stale-case', toolId: 'hsn-sac-finder', expectedPolicyState: 'stale' },
   {
     id: 'gst-filing-due-date-calendar-base-case',
     toolId: 'gst-filing-due-date-calendar',

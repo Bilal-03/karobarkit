@@ -187,54 +187,47 @@ test.describe('foundation routes', () => {
       'https://www.linkedin.com/in/bilal2012/',
     );
     await expect(page.locator('footer')).not.toContainText('Bilal Choudhary');
-    await expect(page.locator('footer')).toContainText('Made for everyday business.');
+    await expect(page.locator('footer')).toContainText('Simple, privacy-first business tools for India.');
   });
 
-  test('shows useful zero results and a noindex search policy', async ({ page }) => {
+  test('redirects /search cleanly to /tools and shows useful zero results', async ({ page }) => {
     await page.goto('/search?q=spaceship-telemetry');
-    await expect(page.getByText('No matching tools yet')).toBeVisible();
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+    await expect(page).toHaveURL(/\/tools\?q=spaceship-telemetry/);
+    await expect(page.getByText('No tools match that search')).toBeVisible();
   });
 
-  test('hydrates scalable directory filters from a canonical query URL', async ({ page }) => {
+  test('hydrates legacy category URL params onto the unified directory', async ({ page }) => {
     await page.goto('/tools?category=gst-tax&type=calculator&execution=local&regulated=regulated');
-    await expect(field(page, 'Category')).toHaveValue('gst-tax');
-    await expect(field(page, 'Tool type')).toHaveValue('calculator');
-    await expect(field(page, 'Data use')).toHaveValue('local');
-    await expect(field(page, 'Scope')).toHaveValue('regulated');
+    await expect(page.getByRole('button', { name: 'GST, Tax & Salary' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     await expect(page.getByRole('heading', { name: 'GST Calculator' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'GST Invoice Generator' })).toHaveCount(0);
   });
 
-  test('caps directory cards, resets the window and preserves filter history', async ({ page }, testInfo) => {
+  test('shows every tool immediately on one page with category filtering', async ({ page }, testInfo) => {
     test.skip(
       testInfo.project.name !== 'desktop-1440',
-      'Run the directory scaling journey once at the reference desktop width.',
+      'Run the directory journey once at the reference desktop width.',
     );
 
     await page.goto('/tools');
-    await expect(page.getByText(/Showing 24 of \d+ matching tools/)).toBeVisible();
-    await expect(page.locator('.tool-card')).toHaveCount(24);
+    await expect(page.getByRole('button', { name: 'Show more tools' })).toHaveCount(0);
+    await expect(page.locator('.tool-card')).toHaveCount(80);
 
-    await page.getByRole('button', { name: 'Show more tools' }).click();
-    await expect(page.getByText(/Showing 48 of \d+ matching tools/)).toBeVisible();
-    await expect(page.locator('.tool-card')).toHaveCount(48);
-
-    await field(page, 'Category').selectOption('business');
-    await expect(page).toHaveURL(/category=business/);
+    await page.getByRole('button', { name: 'Pricing & Business' }).click();
+    await expect(page).toHaveURL(/group=pricing-business/);
+    await expect(page.locator('.tool-card')).toHaveCount(19);
     await page.goBack();
     await expect(page).toHaveURL(/\/tools(?:\?|$)/);
-    await expect(field(page, 'Category')).toHaveValue('all');
-    await expect(page.getByText(/Showing 24 of \d+ matching tools/)).toBeVisible();
-    await expect(page.locator('.tool-card')).toHaveCount(24);
+    await expect(page.locator('.tool-card')).toHaveCount(80);
   });
 
-  test('publishes the Phase 6 AI category without Beta badges', async ({ page }) => {
+  test('redirects legacy category pages cleanly to the unified directory', async ({ page }) => {
     await page.goto('/categories/ai-tools');
-    await expect(page.getByText('4 published tools in this category')).toBeVisible();
+    await expect(page).toHaveURL(/\/tools\?group=qr-marketing/);
     await expect(page.getByRole('heading', { name: 'Business Name Assistant' })).toBeVisible();
-    await expect(page.locator('meta[name="robots"]')).not.toHaveAttribute('content', /noindex/);
-    await expect(page.locator('.tool-card')).toHaveCount(4);
     await expect(page.locator('.tool-card').getByText('Beta', { exact: true })).toHaveCount(0);
   });
 

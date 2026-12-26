@@ -9,7 +9,6 @@ import {
   calculateCurrencyConversion,
   calculateDepreciation,
   calculateGstDueDate,
-  calculateHsn,
   calculateMsmeInterest,
   calculateProfessionalTax,
   type CurrencyInput,
@@ -19,8 +18,6 @@ import {
   type DepreciationResult,
   type GstDueDateInput,
   type GstDueDateResult,
-  type HsnInput,
-  type HsnResult,
   type MsmeInterestInput,
   type MsmeInterestResult,
   type ProfessionalTaxInput,
@@ -30,7 +27,6 @@ import {
   validateCurrencyInput,
   validateDepreciationInput,
   validateGstDueDateInput,
-  validateHsnInput,
   validateMsmeInterestInput,
   validateProfessionalTaxInput,
 } from '@/domain/calculations/regulated-utilities';
@@ -50,7 +46,6 @@ import { focusResult, useLiveCalculation } from './use-live-calculation';
 type RegulatedUtilityKind = Extract<ToolUiAdapter, { adapter: 'regulated-utility' }>['variant'];
 type Values = Record<string, string>;
 type RegulatedResult =
-  | HsnResult
   | GstDueDateResult
   | DepreciationResult
   | ProfessionalTaxResult
@@ -76,11 +71,6 @@ function fieldError(errors: FieldError[], field: string) {
 }
 
 function validateRegulated(kind: RegulatedUtilityKind, values: Values) {
-  if (kind === 'hsn-sac') {
-    const input = values as unknown as HsnInput;
-    const validation = validateHsnInput(input);
-    return validation.success ? { success: true as const, data: values } : validation;
-  }
   if (kind === 'gst-due-date') {
     const input = values as unknown as GstDueDateInput;
     const validation = validateGstDueDateInput(input);
@@ -111,7 +101,6 @@ function calculateRegulated(
   values: Values,
   quote?: CurrencyQuote,
 ): RegulatedResult {
-  if (kind === 'hsn-sac') return calculateHsn(values as unknown as HsnInput);
   if (kind === 'gst-due-date') return calculateGstDueDate(values as unknown as GstDueDateInput);
   if (kind === 'depreciation') return calculateDepreciation(values as unknown as DepreciationInput);
   if (kind === 'professional-tax') return calculateProfessionalTax(values as unknown as ProfessionalTaxInput);
@@ -128,31 +117,6 @@ function CommonPolicyNote({ result }: { result: RegulatedResultBase }) {
 }
 
 function ResultView({ kind, result }: { kind: RegulatedUtilityKind; result: RegulatedResult }) {
-  if (kind === 'hsn-sac') {
-    const hsn = result as HsnResult;
-    return (
-      <>
-        <ResultPanel
-          label="Reference matches"
-          value={formatIndianNumber(hsn.matches.length)}
-          detail={`Dataset ${hsn.datasetVersion}`}
-        >
-          {hsn.matches.length ? (
-            <ul className="result-list">
-              {hsn.matches.map((match) => (
-                <li key={match.code}>
-                  <strong>{match.code}</strong> — {match.description} ({match.kind})
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="field__help">No row in the bounded bundled fixture matched this query.</p>
-          )}
-        </ResultPanel>
-        <p className="field__help">{hsn.classificationNotice}</p>
-      </>
-    );
-  }
   if (kind === 'gst-due-date') {
     const gst = result as GstDueDateResult;
     return (
@@ -287,32 +251,6 @@ function FormFields({
   errors: FieldError[];
   update: (field: string, value: string) => void;
 }) {
-  if (kind === 'hsn-sac') {
-    return (
-      <PresentedControls toolId={toolIdsByVariant['regulated-utility:' + kind]}>
-        <InputField
-          id="query"
-          label="Code or keyword"
-          value={getValue(values, 'query')}
-          onChange={(event) => update('query', event.target.value)}
-          error={fieldError(errors, 'query')}
-          help="The bundled fixture is intentionally bounded; verify any candidate against current official material."
-          required
-        />
-        <SelectField
-          id="kind"
-          label="Classification type"
-          value={getValue(values, 'kind')}
-          onChange={(event) => update('kind', event.target.value)}
-          error={fieldError(errors, 'kind')}
-        >
-          <option value="all">Goods and services</option>
-          <option value="goods">Goods only</option>
-          <option value="services">Services only</option>
-        </SelectField>
-      </PresentedControls>
-    );
-  }
   if (kind === 'gst-due-date') {
     return (
       <PresentedControls toolId={toolIdsByVariant['regulated-utility:' + kind]}>
@@ -739,7 +677,7 @@ export function RegulatedUtilityForm({ kind, tool }: RegulatedUtilityFormProps) 
     submit: evaluate,
   } = useLiveCalculation<{ values: Values; quote?: CurrencyQuote }, RegulatedResult>({
     values: evaluationValues,
-    debounceMs: kind === 'hsn-sac' ? 120 : 0,
+    debounceMs: 120,
     validate: (input) => {
       const validation = validateRegulated(kind, input.values);
       return validation.success ? { success: true as const, data: input } : validation;
@@ -798,9 +736,9 @@ export function RegulatedUtilityForm({ kind, tool }: RegulatedUtilityFormProps) 
       setQuote(nextQuote);
       trackEvent('tool_completed', { toolId: tool.id });
     } catch (error) {
-      setQuoteError(
-        error instanceof Error ? error.message : 'The ECB quote could not be loaded. Enter a manual rate.',
-      );
+      const raw =
+        error instanceof Error ? error.message : 'The ECB quote could not be loaded. Enter a manual rate.';
+      setQuoteError(/[.!?]$/.test(raw.trim()) ? raw.trim() : `${raw.trim()}.`);
     } finally {
       setIsFetchingQuote(false);
     }
@@ -840,10 +778,10 @@ export function RegulatedUtilityForm({ kind, tool }: RegulatedUtilityFormProps) 
           ) : null}
           {quoteError ? (
             <StateBlock title="Reference quote unavailable" tone="error">
-              {`${quoteError} Manual conversion remains available.`}
+              {`${quoteError} You can still enter a manual rate below.`}
             </StateBlock>
           ) : null}
-          <Button type="submit">Calculate reference result</Button>
+          <Button type="submit">{isCurrency ? 'Convert' : 'Calculate'}</Button>
         </form>
       </section>
       <section

@@ -9,7 +9,7 @@ describe('everyday utility calculator form', () => {
   it('shows a seeded percentage result and recalculates after an input change', async () => {
     const user = userEvent.setup();
     render(<UtilityCalculatorForm kind="percentage" tool={percentageTool} />);
-    const example = screen.queryByRole('button', { name: 'Try an example' });
+    const example = screen.queryByRole('button', { name: 'Fill example' });
     if (example) await user.click(example);
 
     expect(await screen.findByText('200')).toBeInTheDocument();
@@ -24,7 +24,7 @@ describe('everyday utility calculator form', () => {
   it('calculates percentage-of without changing the existing calculator adapters', async () => {
     const user = userEvent.setup();
     render(<UtilityCalculatorForm kind="percentage" tool={percentageTool} />);
-    const example = screen.queryByRole('button', { name: 'Try an example' });
+    const example = screen.queryByRole('button', { name: 'Fill example' });
     if (example) await user.click(example);
 
     const base = screen.getByRole('textbox', { name: 'Base value' });
@@ -45,7 +45,7 @@ describe('everyday utility calculator form', () => {
   it('shows successive discount savings and keeps GST outside the result', async () => {
     const user = userEvent.setup();
     render(<UtilityCalculatorForm kind="discount" tool={discountTool} />);
-    const example = screen.queryByRole('button', { name: 'Try an example' });
+    const example = screen.queryByRole('button', { name: 'Fill example' });
     if (example) await user.click(example);
 
     await user.click(screen.getByText('Additional assumptions', { exact: true }));
@@ -63,7 +63,7 @@ describe('everyday utility calculator form', () => {
   it('counts an inclusive weekday range and exposes excluded-day details', async () => {
     const user = userEvent.setup();
     render(<UtilityCalculatorForm kind="business-days" tool={businessDaysTool} />);
-    const example = screen.queryByRole('button', { name: 'Try an example' });
+    const example = screen.queryByRole('button', { name: 'Fill example' });
     if (example) await user.click(example);
 
     await user.click(screen.getByRole('button', { name: 'Calculate result' }));

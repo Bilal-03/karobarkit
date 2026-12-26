@@ -76,8 +76,18 @@ describe('optional workspace', () => {
       writeWorkspace({ ...blankWorkspace(), scenarios: Array(4).fill(exampleScenario) }),
     ).toThrow();
   });
+  it('accepts and drops legacy Product Studio keys when restoring older v1 backups', () => {
+    const legacy = {
+      ...blankWorkspace(),
+      studio: { experiments: [], initiatives: [], decisions: [], fitWeight: 1 },
+    };
+    const parsed = parseWorkspace(JSON.stringify(legacy));
+    expect(parsed).toEqual(blankWorkspace());
+    expect(parsed).not.toHaveProperty('studio');
+  });
+
   it('surfaces storage failures rather than claiming a save', () => {
-    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    const spy = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
       throw new Error('Quota exceeded');
     });
     expect(() => writeWorkspace(blankWorkspace())).toThrow('Quota exceeded');

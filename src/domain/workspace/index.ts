@@ -1,4 +1,3 @@
-import { studioSchema, blankStudio } from '@/domain/product-studio';
 import { z } from 'zod';
 import Decimal from 'decimal.js';
 import { calculateBusinessEconomics } from '@/domain/calculations/business-economics';
@@ -121,7 +120,8 @@ const entry = z
 const workspaceSchema = z
   .object({
     version: z.literal(1),
-    studio: studioSchema.default(blankStudio),
+    // Accept and quietly drop the removed Product Studio key so older v1 backups restore cleanly.
+    studio: z.unknown().optional(),
     profile: profileSchema,
     scenarios: z.array(scenarioSchema).max(3),
     drafts: z.array(entry).max(20),
@@ -130,11 +130,17 @@ const workspaceSchema = z
   .superRefine((d, ctx) => {
     if (new Set(d.drafts.map((x) => x.id)).size !== d.drafts.length)
       ctx.addIssue({ code: 'custom', message: 'Duplicate draft IDs.' });
-  });
+  })
+  .transform((data) => ({
+    version: data.version,
+    profile: data.profile,
+    scenarios: data.scenarios,
+    drafts: data.drafts,
+  }));
+
 export type Workspace = z.infer<typeof workspaceSchema>;
 export const blankWorkspace = (): Workspace => ({
   version: 1,
-  studio: blankStudio(),
   profile: { ...emptyProfile },
   scenarios: [],
   drafts: [],

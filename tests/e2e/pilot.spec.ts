@@ -14,7 +14,7 @@ test('freelancer entry keeps the wider toolkit accessible', async ({ page }) => 
 
 test('income tax explains the extra cess on desktop and mobile', async ({ page }) => {
   await page.goto('/tools/income-tax-calculator');
-  await page.getByRole('button', { name: 'Try an example' }).click();
+  await page.getByRole('button', { name: 'Fill example' }).click();
   await page.locator('#salaryIncome').fill('1800000');
   await page.getByRole('button', { name: 'Calculate estimate' }).click();
   await expect(page.locator('.result-panel__value')).toHaveText('₹1,66,400.00');

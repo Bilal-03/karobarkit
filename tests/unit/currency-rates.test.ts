@@ -3,46 +3,50 @@ import { fetchEcbReferenceQuote } from '@/lib/regulated/currency-rates';
 
 afterEach(() => vi.unstubAllGlobals());
 
-it('uses the latest common ECB observation instead of requiring a quote today', async () => {
-  const csv = (rows: string) => `TIME_PERIOD,OBS_VALUE\n${rows}`;
-  const fetchMock = vi.fn(
-    async (url: string) =>
+it('fetches exchange rates through the same-origin /api/fx-rate proxy', async () => {
+  const fetchMock = vi.fn<typeof fetch>(
+    async () =>
       new Response(
-        url.includes('.INR.') ? csv('2026-10-28,92\n2026-10-29,93') : csv('2026-10-28,1.08\n2026-10-30,1.09'),
-        { status: 200 },
+        JSON.stringify({
+          ok: true,
+          rate: '0.011739',
+          quotedOn: '2026-10-28',
+          source: 'ECB reference',
+          rateType: 'reference',
+          cacheState: 'cached',
+          sourceUrl:
+            'https://data.ecb.europa.eu/key-figures/ecb-interest-rates-and-exchange-rates/exchange-rates',
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
       ),
   );
   vi.stubGlobal('fetch', fetchMock);
   const quote = await fetchEcbReferenceQuote('INR', 'USD', '2026-10-30');
+  expect(String(fetchMock.mock.calls[0]?.[0])).toBe('/api/fx-rate?from=INR&to=USD');
   expect(quote.quotedOn).toBe('2026-10-28');
-  expect(Number(quote.rate)).toBeCloseTo(1.08 / 92);
-  expect(String(fetchMock.mock.calls[0]?.[0])).toContain('startPeriod=2026-10-20');
+  expect(quote.rate).toBe('0.011739');
 });
 
-it('uses the actual dated observation when EUR is one side of the conversion', async () => {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async () => new Response('TIME_PERIOD,OBS_VALUE\n2026-10-29,93', { status: 200 })),
-  );
-  const quote = await fetchEcbReferenceQuote('EUR', 'INR', '2026-10-30');
-  expect(quote.rate).toBe('93');
-  expect(quote.quotedOn).toBe('2026-10-29');
+it('returns rate 1 for identical currencies without a network call', async () => {
+  const fetchMock = vi.fn();
+  vi.stubGlobal('fetch', fetchMock);
+  const quote = await fetchEcbReferenceQuote('INR', 'INR', '2026-10-30');
+  expect(quote.rate).toBe('1');
+  expect(fetchMock).not.toHaveBeenCalled();
 });
 
-it('does not cross-divide two currencies quoted on different dates', async () => {
+it('surfaces proxy errors cleanly', async () => {
   vi.stubGlobal(
     'fetch',
     vi.fn(
-      async (url: string) =>
-        new Response(
-          url.includes('.INR.')
-            ? 'TIME_PERIOD,OBS_VALUE\n2026-10-28,92'
-            : 'TIME_PERIOD,OBS_VALUE\n2026-10-29,1.09',
-          { status: 200 },
-        ),
+      async () =>
+        new Response(JSON.stringify({ ok: false, error: 'No common dated ECB observation was available.' }), {
+          status: 502,
+          headers: { 'content-type': 'application/json' },
+        }),
     ),
   );
   await expect(fetchEcbReferenceQuote('INR', 'USD', '2026-10-30')).rejects.toThrow(
-    'no common dated observation',
+    'No common dated ECB observation was available.',
   );
 });

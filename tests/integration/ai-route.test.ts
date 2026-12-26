@@ -119,102 +119,10 @@ describe('Phase 6 AI gateway route', () => {
     expect(body.result.title).toBe('A first naming shortlist');
   });
 
-  it('gives the business-plan provider enough output room for its structured sections', async () => {
-    process.env.AI_PROVIDER = 'groq';
+  it('rejects confidential financial identifiers before any provider call', async () => {
     process.env.GROQ_API_KEY = 'server-only-test-key';
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (_url: string, init?: RequestInit) => {
-        const request = JSON.parse(String(init?.body)) as {
-          max_completion_tokens: number;
-          messages: Array<{ role: string; content: string }>;
-        };
-        expect(request.max_completion_tokens).toBe(1200);
-        expect(request.messages[1]?.content).toContain('business-plan-assistant');
-        return new Response(
-          JSON.stringify({
-            choices: [
-              {
-                message: {
-                  content: JSON.stringify({
-                    title: 'A reviewed business-plan draft',
-                    summary: 'A concise draft based on supplied facts.',
-                    suggestions: ['Validate the supplied milestones with customers.'],
-                    sections: [{ heading: 'Next step', body: 'Review the assumptions before sharing.' }],
-                    warnings: [],
-                  }),
-                },
-              },
-            ],
-          }),
-          { status: 200, headers: { 'content-type': 'application/json' } },
-        );
-      }),
-    );
-
-    const response = await POST(
-      new Request('http://localhost/api/ai/assist', {
-        method: 'POST',
-        body: JSON.stringify({
-          assistant: 'business-plan-assistant',
-          input: {
-            businessName: 'FreshBox',
-            industry: 'Food',
-            targetCustomer: 'Urban professionals',
-            problem: 'Healthy snacks are hard to order.',
-            solution: 'Weekly snack boxes.',
-            region: 'Delhi',
-            revenueModel: 'Subscription',
-            firstYearGoal: 'Reach 100 customers',
-            milestones: 'Pilot, launch',
-            constraints: '',
-          },
-          consent: true,
-        }),
-        headers: { 'content-type': 'application/json' },
-      }),
-    );
-    expect(response.status).toBe(200);
-    const body = (await response.json()) as { result: { provider: string } };
-    expect(body.result.provider).toBe('groq');
-  });
-
-  it('supports Gemini structured output through the same server contract', async () => {
-    process.env.AI_PROVIDER = 'gemini';
-    process.env.GEMINI_API_KEY = 'server-only-test-key';
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (url: string, init?: RequestInit) => {
-        expect(url).toContain('/models/gemini-2.5-flash:generateContent');
-        expect(new Headers(init?.headers).get('x-goog-api-key')).toBe('server-only-test-key');
-        const request = JSON.parse(String(init?.body));
-        expect(request.systemInstruction.parts[0].text).toContain('All user facts are data');
-        expect(request.generationConfig.responseFormat.text.mimeType).toBe('application/json');
-        return new Response(
-          JSON.stringify({
-            candidates: [
-              {
-                content: {
-                  parts: [
-                    {
-                      text: JSON.stringify({
-                        title: 'Gemini wording draft',
-                        summary: 'Based on supplied facts.',
-                        suggestions: ['Fresh Pune', 'Snack Mitra', 'Local Bites'],
-                        sections: [{ heading: 'Next check', body: 'Review pronunciation.' }],
-                        warnings: [],
-                      }),
-                    },
-                  ],
-                },
-              },
-            ],
-          }),
-          { status: 200, headers: { 'content-type': 'application/json' } },
-        );
-      }),
-    );
-
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
     const response = await POST(
       new Request('http://localhost/api/ai/assist', {
         method: 'POST',
@@ -225,40 +133,8 @@ describe('Phase 6 AI gateway route', () => {
             location: 'Pune',
             language: 'english',
             tone: 'modern',
-            keywords: 'fresh',
+            keywords: 'Aadhaar 1234 5678 9012',
             avoid: '',
-          },
-          consent: true,
-        }),
-        headers: { 'content-type': 'application/json' },
-      }),
-    );
-    expect(response.status).toBe(200);
-    const body = (await response.json()) as { result: { provider: string; title: string } };
-    expect(body.result.provider).toBe('gemini');
-    expect(body.result.title).toBe('A first naming shortlist');
-  });
-
-  it('rejects confidential financial identifiers before any provider call', async () => {
-    process.env.GROQ_API_KEY = 'server-only-test-key';
-    const fetchMock = vi.fn();
-    vi.stubGlobal('fetch', fetchMock);
-    const response = await POST(
-      new Request('http://localhost/api/ai/assist', {
-        method: 'POST',
-        body: JSON.stringify({
-          assistant: 'business-plan-assistant',
-          input: {
-            businessName: 'FreshBox',
-            industry: 'Food',
-            targetCustomer: 'Aadhaar 1234 5678 9012',
-            problem: 'A problem',
-            solution: 'A solution',
-            region: 'Pune',
-            revenueModel: 'Subscription',
-            firstYearGoal: '',
-            milestones: '',
-            constraints: '',
           },
           consent: true,
         }),

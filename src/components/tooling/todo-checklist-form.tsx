@@ -16,8 +16,22 @@ import { InputField, SelectField } from '@/components/ui/form-field';
 import { ResultPanel } from '@/components/ui/result-panel';
 import { StateBlock } from '@/components/ui/trust-blocks';
 
+const CHECKLIST_STORAGE_KEY = 'karobarkit:checklist:v1';
+
 interface TodoChecklistFormProps {
   tool: { id: string; category: string; defaultValues: unknown; privacyNote: string };
+}
+
+function isValidTask(value: unknown): value is TodoTask {
+  if (!value || typeof value !== 'object') return false;
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate.id === 'string' &&
+    typeof candidate.text === 'string' &&
+    candidate.text.length <= 300 &&
+    typeof candidate.completed === 'boolean' &&
+    (candidate.priority === 'low' || candidate.priority === 'normal' || candidate.priority === 'high')
+  );
 }
 
 function escapeCsv(value: string) {
@@ -46,6 +60,7 @@ export function TodoChecklistForm({ tool }: TodoChecklistFormProps) {
     [tool.defaultValues],
   );
   const [tasks, setTasks] = useState<TodoTask[]>(initialTasks);
+  const [storageWarning, setStorageWarning] = useState<string | null>(null);
   const [taskText, setTaskText] = useState('');
   const [priority, setPriority] = useState<TodoPriority>('normal');
   const [error, setError] = useState<string | null>(null);
@@ -54,18 +69,45 @@ export function TodoChecklistForm({ tool }: TodoChecklistFormProps) {
   const resultRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const frame = window.requestAnimationFrame(() => setIsInteractive(true));
+    const frame = window.requestAnimationFrame(() => {
+      setIsInteractive(true);
+      try {
+        const raw = window.localStorage.getItem(CHECKLIST_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as unknown;
+          if (Array.isArray(parsed)) {
+            setTasks(parsed.filter(isValidTask).slice(0, 200));
+          }
+        }
+      } catch {
+        setStorageWarning('Browser storage is unavailable; tasks will stay only for this session.');
+      }
+    });
     trackEvent('tool_viewed', { toolId: tool.id, category: tool.category });
     return () => window.cancelAnimationFrame(frame);
   }, [tool.category, tool.id]);
 
+  function updateTasks(updater: (current: TodoTask[]) => TodoTask[]) {
+    setTasks((current) => {
+      const next = updater(current);
+      try {
+        window.localStorage.setItem(CHECKLIST_STORAGE_KEY, JSON.stringify(next));
+        setStorageWarning(null);
+      } catch {
+        setStorageWarning('Could not save tasks in this browser.');
+      }
+      return next;
+    });
+  }
+
   const summary = calculateTodoChecklist({ tasks });
+  const hasCompleted = tasks.some((task) => task.completed);
 
   function addTask(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     try {
       const nextTask = createTodoTask(taskText, priority);
-      setTasks((current) => [...current, nextTask]);
+      updateTasks((current) => [...current, nextTask]);
       setTaskText('');
       setError(null);
       trackEvent('tool_started', { toolId: tool.id });
@@ -76,9 +118,13 @@ export function TodoChecklistForm({ tool }: TodoChecklistFormProps) {
   }
 
   function toggleTask(id: string) {
-    setTasks((current) =>
+    updateTasks((current) =>
       current.map((task) => (task.id === id ? { ...task, completed: !task.completed } : task)),
     );
+  }
+
+  function removeTask(id: string) {
+    updateTasks((current) => current.filter((task) => task.id !== id));
   }
 
   function printChecklist() {
@@ -102,18 +148,15 @@ export function TodoChecklistForm({ tool }: TodoChecklistFormProps) {
   return (
     <div className="calculator-layout">
       <section className="calculator-card" aria-labelledby="todo-form-title">
-        <div className="calculator-card__heading">
-          <div>
-            <p className="eyebrow">Memory-first worksheet</p>
-            <h2 id="todo-form-title">Build a checklist</h2>
-          </div>
-          <span className="local-badge">No account</span>
+        <div className="studio-card-heading">
+          <h2 id="todo-form-title">Build a checklist</h2>
+          <span className="local-badge">Saved in this browser</span>
         </div>
         <form onSubmit={addTask} noValidate data-interactive={isInteractive ? 'true' : 'false'}>
           <InputField
             id="taskText"
             label="Task"
-            help="Tasks stay in memory until you print, export or close this page."
+            help="Saved automatically in this browser only. No account needed."
             value={taskText}
             onChange={(event) => {
               setTaskText(event.target.value);
@@ -137,8 +180,8 @@ export function TodoChecklistForm({ tool }: TodoChecklistFormProps) {
             Add task
           </Button>
         </form>
-        <p className="field__help">
-          Tasks are not persisted automatically. Export or print a copy when you choose.
+        <p className="context-note">
+          {storageWarning ?? 'Tasks stay saved in this browser until you clear them or clear browser data.'}
         </p>
       </section>
       <section
@@ -147,16 +190,12 @@ export function TodoChecklistForm({ tool }: TodoChecklistFormProps) {
         tabIndex={-1}
         aria-labelledby="todo-result-title"
       >
-        <div className="calculator-result__heading">
-          <div>
-            <p className="eyebrow">Your checklist</p>
-            <h2 id="todo-result-title">Progress at a glance</h2>
-          </div>
-          <span className="result-status">Local</span>
+        <div className="studio-card-heading">
+          <h2 id="todo-result-title">Progress at a glance</h2>
         </div>
         <ResultPanel
           label="Progress"
-          value={`${formatIndianNumber(summary.progressPercent, { decimals: 2 })}%`}
+          value={`${formatIndianNumber(Math.round(summary.progressPercent))}%`}
           detail={`${summary.completed} of ${summary.total} tasks complete`}
           tone={summary.remaining === 0 && summary.total > 0 ? 'positive' : 'neutral'}
         >
@@ -183,12 +222,20 @@ export function TodoChecklistForm({ tool }: TodoChecklistFormProps) {
                   <span>{task.text}</span>
                 </label>
                 <span className="checklist__priority">{task.priority}</span>
+                <button
+                  type="button"
+                  className="text-button"
+                  aria-label={`Remove ${task.text}`}
+                  onClick={() => removeTask(task.id)}
+                >
+                  Remove
+                </button>
               </li>
             ))}
           </ul>
         ) : (
           <StateBlock titleId="todo-empty-title" title="No tasks yet" tone="empty">
-            Add a task to start a private checklist.
+            Add a task to start a private checklist saved on this device.
           </StateBlock>
         )}
         {tasks.length ? (
@@ -201,6 +248,18 @@ export function TodoChecklistForm({ tool }: TodoChecklistFormProps) {
             </Button>
             <Button type="button" variant="ghost" onClick={printChecklist}>
               Print A4
+            </Button>
+            {hasCompleted ? (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => updateTasks((current) => current.filter((task) => !task.completed))}
+              >
+                Clear completed
+              </Button>
+            ) : null}
+            <Button type="button" variant="ghost" onClick={() => updateTasks(() => [])}>
+              Clear all
             </Button>
           </div>
         ) : null}

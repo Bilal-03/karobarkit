@@ -61,7 +61,7 @@ test.describe('everyday utilities wave', () => {
     test.skip(testInfo.project.name !== 'desktop-1440', 'Run once at the reference desktop width.');
     await page.goto('/tools/discount-calculator');
     await expect(page.locator('form[data-interactive="true"]')).toBeVisible({ timeout: 30_000 });
-    await page.getByRole('button', { name: 'Try an example' }).click();
+    await page.getByRole('button', { name: 'Fill example' }).click();
     await page.getByRole('button', { name: 'Calculate result' }).click();
     await page.getByRole('button', { name: 'Continue final price to GST Calculator' }).click();
     await expect(page).toHaveURL(/\/tools\/gst-calculator$/u);

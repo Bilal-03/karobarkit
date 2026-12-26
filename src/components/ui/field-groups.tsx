@@ -15,7 +15,6 @@ export function FieldGroups<T extends { name: string }>({
   const presentation = toolPresentations[toolId];
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    // Field errors can arrive from a full-form submit while their section is closed.
     const root = ref.current;
     if (!root) return;
     const reveal = () =>
@@ -69,7 +68,7 @@ export function emptyPrimaryValues<T>(id: string, values: T): T {
 export function ExampleButton({ onClick }: { onClick: () => void }) {
   return (
     <button type="button" className="example-button" onClick={onClick}>
-      Try an example
+      Fill example
     </button>
   );
 }
@@ -81,23 +80,29 @@ export function PresentedControls({ toolId, children }: { toolId: string; childr
   if (!definition) throw new Error(`Missing presentation for ${toolId}`);
   const additional = new Set(definition.additionalSections.flatMap((section) => section.fields));
   const extras = new Map<string, ReactNode[]>();
+  const seenKeys = new Map<string, number>();
+  const uniqueKey = (base: string) => {
+    const count = seenKeys.get(base) ?? 0;
+    seenKeys.set(base, count + 1);
+    return count === 0 ? base : `${base}__${count}`;
+  };
   function partition(nodes: ReactNode, parentPath = 'root'): ReactNode[] {
     return Children.toArray(nodes).flatMap((node, index) => {
       if (!isValidElement<{ id?: string; name?: string; className?: string; children?: ReactNode }>(node))
         return [node];
       const id = (node.props.id ?? node.props.name ?? '').replace(/^workplace-/, '');
-      const path = `${parentPath}/${id || 'control'}-${index}`;
+      const key = uniqueKey(`${parentPath}/${id || `slot-${index}`}`);
       if (additional.has(id)) {
         const group = extras.get(id) ?? [];
-        group.push(cloneElement(node, { key: path }));
+        group.push(cloneElement(node, { key: uniqueKey(`extra/${id}`) }));
         extras.set(id, group);
         return [];
       }
       if (node.type === Fragment || (node.type === 'div' && node.props.className?.includes('form-grid'))) {
-        const content = partition(node.props.children, path);
-        return content.length ? [cloneElement(node, { key: path }, content)] : [];
+        const content = partition(node.props.children, key);
+        return content.length ? [cloneElement(node, { key }, content)] : [];
       }
-      return [cloneElement(node, { key: path })];
+      return [cloneElement(node, { key })];
     });
   }
   const primary = partition(children);

@@ -11,6 +11,21 @@ import {
   type Workspace,
 } from '@/domain/workspace';
 import { draftHref } from './saved-drafts';
+
+const profileLabels: Record<keyof typeof emptyProfile, string> = {
+  businessName: 'Business name',
+  businessAddress: 'Business address',
+  phone: 'Phone',
+  email: 'Email',
+  gstin: 'GSTIN',
+};
+
+const draftKindLabels = {
+  quotation: 'Quotation',
+  invoice: 'Invoice',
+  receipt: 'Payment receipt',
+} as const;
+
 export function WorkspaceManager() {
   const [workspace, setWorkspace] = useState<Workspace>(blankWorkspace);
   const [snapshot, setSnapshot] = useState('');
@@ -39,7 +54,7 @@ export function WorkspaceManager() {
   }
   function save(next: Workspace) {
     if (snapshot !== JSON.stringify(readWorkspace()))
-      throw new Error('Saved data changed in another page. Reload this page before saving.');
+      throw new Error('Saved data changed in another tab. Reload this page before saving.');
     writeWorkspace(next);
     setSnapshot(JSON.stringify(next));
     setWorkspace(next);
@@ -49,7 +64,7 @@ export function WorkspaceManager() {
     <div>
       <p>
         Saved only when you choose, in this browser. No account or cloud backup. Anyone using this browser
-        profile can access these records.
+        profile can access these drafts.
       </p>
       {loaded && (
         <>
@@ -63,12 +78,13 @@ export function WorkspaceManager() {
           <ul className="saved-draft-list">
             {workspace.drafts.map((d) => (
               <li key={d.id}>
-                <strong>{d.name}</strong> <span>({d.kind})</span>
+                <strong>{d.name}</strong> <span>({draftKindLabels[d.kind]})</span>
                 <div className="inline-actions">
                   <Link className="button button--secondary" href={draftHref(d.id, d.kind)}>
                     Continue editing
                   </Link>
                   <button
+                    type="button"
                     className="button button--ghost"
                     onClick={() =>
                       run(() =>
@@ -85,6 +101,7 @@ export function WorkspaceManager() {
                     Make a copy
                   </button>
                   <button
+                    type="button"
                     className="button button--ghost"
                     onClick={() =>
                       run(() => {
@@ -101,27 +118,19 @@ export function WorkspaceManager() {
           </ul>
           <details className="field-group">
             <summary>My business details</summary>
-            <p>Save once and choose Use saved details when creating a document.</p>
+            <p>Save once and choose &ldquo;Use saved details&rdquo; in any business document.</p>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 run(() => save(workspace));
               }}
             >
-              {Object.keys(emptyProfile).map((key) => (
+              {(Object.keys(emptyProfile) as Array<keyof typeof emptyProfile>).map((key) => (
                 <label className="field" key={key}>
-                  {
-                    {
-                      businessName: 'Business name',
-                      businessAddress: 'Business address',
-                      phone: 'Phone',
-                      email: 'Email',
-                      gstin: 'GSTIN',
-                    }[key as keyof typeof emptyProfile]
-                  }
+                  <span className="field__label">{profileLabels[key]}</span>
                   <input
                     className="input"
-                    value={workspace.profile[key as keyof typeof emptyProfile]}
+                    value={workspace.profile[key]}
                     maxLength={
                       key === 'businessAddress'
                         ? 600
@@ -137,7 +146,9 @@ export function WorkspaceManager() {
                   />
                 </label>
               ))}
-              <button className="button button--secondary">Save business details</button>
+              <button type="submit" className="button button--secondary">
+                Save business details
+              </button>
             </form>
           </details>
         </>
@@ -145,12 +156,13 @@ export function WorkspaceManager() {
       <details className="field-group">
         <summary>Backup &amp; data settings</summary>
         <p>
-          Backups contain private business details, drafts, and any legacy comparison or portfolio records.
-          Keep them safe. Downloaded backups are not deleted by this site.
+          Backups contain your saved drafts, business details and price comparisons in a private JSON file.
+          Keep downloaded backups safe.
         </p>
         {loaded && (
-          <>
+          <div className="inline-actions">
             <button
+              type="button"
               className="button button--secondary"
               onClick={() =>
                 run(() => {
@@ -167,10 +179,12 @@ export function WorkspaceManager() {
             >
               Download private backup
             </button>
-            <label className="field">
-              Restore backup (replaces saved data)
+            <label className="button button--secondary file-button-label">
+              Restore backup
               <input
                 type="file"
+                className="sr-only"
+                aria-label="Restore backup JSON file (replaces saved data)"
                 accept="application/json,.json"
                 onChange={async (e) => {
                   const file = e.target.files?.[0];
@@ -189,29 +203,32 @@ export function WorkspaceManager() {
                 }}
               />
             </label>
-          </>
+          </div>
         )}
-        <button
-          className="button button--secondary"
-          onClick={() =>
-            run(() => {
-              if (
-                !window.confirm(
-                  'Delete all saved data in this browser, including drafts, business details and legacy planning records? Downloaded backups remain unchanged.',
+        <div className="inline-actions">
+          <button
+            type="button"
+            className="button button--ghost"
+            onClick={() =>
+              run(() => {
+                if (
+                  !window.confirm(
+                    'Delete all saved drafts, business details and comparisons in this browser? Downloaded backups remain unchanged.',
+                  )
                 )
-              )
-                return;
-              localStorage.removeItem(WORKSPACE_KEY);
-              const blank = blankWorkspace();
-              setWorkspace(blank);
-              setSnapshot(JSON.stringify(blank));
-              setLoaded(true);
-              setMessage('Saved data deleted. Downloaded backups remain yours to manage.');
-            })
-          }
-        >
-          {loaded ? 'Delete all saved data' : 'Clear unreadable saved data'}
-        </button>
+                  return;
+                localStorage.removeItem(WORKSPACE_KEY);
+                const blank = blankWorkspace();
+                setWorkspace(blank);
+                setSnapshot(JSON.stringify(blank));
+                setLoaded(true);
+                setMessage('Saved data deleted. Downloaded backups remain yours to manage.');
+              })
+            }
+          >
+            {loaded ? 'Delete all saved data' : 'Clear unreadable saved data'}
+          </button>
+        </div>
       </details>
       <p role="status">{message}</p>
     </div>

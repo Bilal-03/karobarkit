@@ -1,12 +1,14 @@
 import Link from 'next/link';
 
 import { Container } from '@/components/ui/container';
-import { categoryNames, categoryRegistry, getToolsByCategory } from '@/domain/registry';
+import { ToolIcon } from '@/components/ui/tool-icon';
+import { toolDiscoveryIndex } from '@/domain/registry';
+import { taskGroups } from '@/domain/registry/presentation';
 import { pageMetadata } from '@/lib/seo';
 
 export const metadata = pageMetadata({
-  title: 'Business toolkit categories for India',
-  description: `Browse KarobarKit across ${categoryNames}.`,
+  title: 'Tool categories',
+  description: 'Browse KarobarKit tools grouped by everyday business task.',
   path: '/categories',
 });
 
@@ -17,26 +19,25 @@ export default function CategoriesPage() {
         <Container narrow>
           <p className="eyebrow">Categories</p>
           <h1>Browse tools by business task</h1>
-          <p className="lede">What would you like to work on?</p>
+          <p className="lede">Pick a category to see every tool inside it — no hunting required.</p>
         </Container>
       </section>
       <Container>
         <div className="section category-grid">
-          {categoryRegistry.map((category) => {
-            const count = getToolsByCategory(category.slug).length;
+          {taskGroups.map((group) => {
+            const extra = group.id === 'pricing-business' ? 1 : 0; // Decision Workbench
+            const count = toolDiscoveryIndex.filter((t) => t.taskGroup === group.id).length + extra;
             return (
-              <article className="content-card" key={category.id}>
-                <h2>
-                  <Link href={`/categories/${category.slug}`}>{category.name}</Link>
-                </h2>
-                <p>{category.shortDescription}</p>
-                <Link className="text-link" href={`/categories/${category.slug}`}>
-                  {count > 0
-                    ? `${count} published tool${count === 1 ? '' : 's'}`
-                    : `Roadmap · Phase ${category.roadmapPhase}`}{' '}
-                  <span aria-hidden="true">→</span>
-                </Link>
-              </article>
+              <Link className="category-tile" key={group.id} href={`/tools?group=${group.id}`}>
+                <ToolIcon category={group.id} />
+                <span>
+                  <strong>{group.name}</strong>
+                  <small>
+                    {group.description} · {count} tools
+                  </small>
+                </span>
+                <span aria-hidden="true">→</span>
+              </Link>
             );
           })}
         </div>

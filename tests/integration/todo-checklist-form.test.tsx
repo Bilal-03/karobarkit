@@ -1,23 +1,32 @@
+import { beforeEach, describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
 
 import { TodoChecklistForm } from '@/components/tooling/todo-checklist-form';
 import { todoChecklistTool } from '@/domain/registry';
 
 describe('to-do checklist form', () => {
-  it('keeps tasks in the active page and derives progress', async () => {
+  beforeEach(() => localStorage.clear());
+
+  it('persists tasks in localStorage, formats progress cleanly and allows removing or clearing', async () => {
     const user = userEvent.setup();
-    render(<TodoChecklistForm tool={todoChecklistTool} />);
+    const { unmount } = render(<TodoChecklistForm tool={todoChecklistTool} />);
 
     await user.type(screen.getByRole('textbox', { name: 'Task' }), 'Send quotation');
     await user.click(screen.getByRole('button', { name: 'Add task' }));
 
     expect(await screen.findByText('Send quotation')).toBeInTheDocument();
-    expect(screen.getByText('0.00%')).toBeInTheDocument();
+    expect(screen.getByText('0%')).toBeInTheDocument();
 
     await user.click(screen.getByRole('checkbox'));
-    expect(screen.getByText('100.00%')).toBeInTheDocument();
-    expect(screen.queryByText(/Tasks remain in this browser session/)).not.toBeInTheDocument();
+    expect(screen.getByText('100%')).toBeInTheDocument();
+
+    unmount();
+    render(<TodoChecklistForm tool={todoChecklistTool} />);
+    expect(await screen.findByText('Send quotation')).toBeInTheDocument();
+    expect(screen.getByText('100%')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Clear completed' }));
+    expect(screen.getByText('No tasks yet')).toBeInTheDocument();
   });
 });

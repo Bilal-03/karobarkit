@@ -7,8 +7,8 @@ test('quotation to invoice to receipt exports with explicit imports', async ({ p
   page.on('request', (request) => {
     if (/\/_vercel\/insights\/(view|event)/.test(request.url())) measurementRequests.push(request.url());
   });
-  await page.goto('/freelancers?kk_traffic=verification');
-  await page.getByRole('link', { name: 'Prepare a quotation', exact: true }).click();
+  await page.goto('/tools?group=billing-documents&kk_traffic=verification');
+  await page.getByRole('link', { name: /1\. Quotation/ }).click();
   await expect(page.locator('form[data-interactive="true"]')).toBeVisible();
   await field(page, 'Business name').fill('Pilot Verification Studio');
   await field(page, 'Business address').fill('Demo address, Pune');

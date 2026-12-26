@@ -11,17 +11,15 @@ export function DocumentExampleActions({
   return (
     <div className="document-example-actions">
       {example ? (
-        <>
-          <p className="notice" role="status">
-            Example preview — sample details. Downloading, printing and saving are disabled.
-          </p>
+        <div className="example-banner" role="status">
+          <span>Viewing example data · Clear example to download or save.</span>
           <button type="button" className="button button--secondary" onClick={onStart}>
-            Start my own document
+            Clear &amp; start mine
           </button>
-        </>
+        </div>
       ) : (
         <button type="button" className="example-button" onClick={onExample}>
-          Try an example
+          Fill example
         </button>
       )}
     </div>

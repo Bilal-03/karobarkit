@@ -1,49 +1,46 @@
 import Image from 'next/image';
 
 import { InfoPage } from '@/components/layout/info-page';
+import { toolRegistry } from '@/domain/registry';
 import { pageMetadata } from '@/lib/seo';
 
 export const metadata = pageMetadata({
   title: 'About KarobarKit',
   description:
-    'Meet the product direction behind KarobarKit, a privacy-first business tools platform for India.',
+    'Learn about KarobarKit, a simple, privacy-first business toolkit for Indian small businesses and freelancers.',
   path: '/about',
 });
 
 export default function AboutPage() {
   return (
     <InfoPage
-      eyebrow="The idea"
-      title="Useful business tools, with fewer surprises"
-      intro="KarobarKit is an early product build for people who need a quick calculation or a clean document without signing up for accounting software first."
+      eyebrow="About"
+      title="Everyday business tools, without the clutter"
+      intro={`KarobarKit brings ${toolRegistry.length + 1} practical calculators, billing documents, QR tools and file utilities into one calm, account-free toolkit for India.`}
     >
       <div className="prose">
-        <p>
-          <a href="/case-study">Read the product case study and explore the simulated analytics example</a>
-        </p>
         <section>
           <h2>Who it is for</h2>
           <p>
-            Freelancers, small retailers, service businesses, consultants and aspiring entrepreneurs often
-            need one answer at a time. The first release is designed around that moment: focused,
-            mobile-friendly and understandable enough to check.
+            Freelancers, shopkeepers, small retailers, service providers and founders often just need one
+            quick answer or a clean document—without signing up for full accounting software. KarobarKit is
+            organized around six everyday categories so you can get in, get the job done, and move on.
           </p>
         </section>
         <section>
           <h2>What we believe</h2>
           <ul>
-            <li>Privacy should be a default users can see, not a promise hidden in legal copy.</li>
-            <li>Formulas and limitations should be as easy to find as the headline result.</li>
-            <li>A smaller, tested product is more useful than a catalogue of uncertain tools.</li>
+            <li>Privacy should be the default: documents and numbers stay on your device.</li>
+            <li>Formulas, assumptions and reference dates should be visible right where you need them.</li>
+            <li>Simple workflows beat long menus and overwhelming dashboards.</li>
           </ul>
         </section>
         <section>
-          <h2>What we are not building yet</h2>
+          <h2>What KarobarKit is not</h2>
           <p>
-            No accounts, bank connections, GST filing, payroll engine, payment gateway or realistic mock bills
-            are part of this release. The GST Calculator is intentionally limited to source-backed arithmetic;
-            classification, filing and compliance workflows require stronger source governance before they are
-            added.
+            KarobarKit does not require accounts, connect to your bank, file GST returns or issue official
+            tax/payroll advice. Reference calculators use dated public snapshots clearly marked beside the
+            tool—always verify statutory rules before filing.
           </p>
         </section>
         <section className="creator-credit" id="creator" aria-labelledby="creator-heading">

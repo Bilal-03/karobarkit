@@ -222,7 +222,6 @@ export function GeneratorForm({ kind, tool }: { kind: GeneratorKind; tool: Gener
           <DocumentExampleActions
             example={exampleMode}
             onExample={() => {
-              if (!window.confirm('Replace current payment details with an example?')) return;
               setExampleMode(true);
               setReviewedValues('');
               setValues({ ...(tool.defaultValues as UpiInput) });
