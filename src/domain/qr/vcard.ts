@@ -7,6 +7,7 @@ import { QrInputError } from './types';
 export const VCARD_FIELD_MAX_LENGTH = 160;
 
 const controlCharacterPattern = /[\u0000-\u001F\u007F]/u;
+const multilineControlCharacterPattern = /[\u0000-\u0009\u000B\u000C\u000E-\u001F\u007F]/u;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
 
 export const vcardInputSchema = z
@@ -33,11 +34,16 @@ export const vcardInputSchema = z
           message: `Keep this field to ${VCARD_FIELD_MAX_LENGTH} characters or fewer.`,
         });
       }
-      if (controlCharacterPattern.test(value)) {
+      const pattern =
+        field === 'note' || field === 'address' ? multilineControlCharacterPattern : controlCharacterPattern;
+      if (pattern.test(value)) {
         context.addIssue({
           code: 'custom',
           path: [field],
-          message: 'Line breaks and control characters are not supported here.',
+          message:
+            field === 'note' || field === 'address'
+              ? 'Unsupported control characters are not allowed here.'
+              : 'Line breaks and control characters are not supported here.',
         });
       }
     }
@@ -121,14 +127,18 @@ export function calculateVcard(input: VcardInput): VcardResult {
   }
 
   const value = validation.data;
+  const nameParts = value.fullName.trim().split(/\s+/u);
+  const firstName = nameParts[0] ?? value.fullName;
+  const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : '';
   const lines = [
     'BEGIN:VCARD',
     'VERSION:3.0',
+    `N:${escapeVcardText(lastName)};${escapeVcardText(firstName)};;;`,
     `FN:${escapeVcardText(value.fullName)}`,
     ...(value.organization ? [`ORG:${escapeVcardText(value.organization)}`] : []),
     ...(value.phone ? [`TEL;TYPE=CELL:${escapeVcardText(value.phone)}`] : []),
     ...(value.email ? [`EMAIL;TYPE=INTERNET:${escapeVcardText(value.email)}`] : []),
-    ...(value.website ? [`URL:${escapeVcardText(value.website)}`] : []),
+    ...(value.website ? [`URL:${value.website.trim()}`] : []),
     ...(value.address ? [`ADR;TYPE=WORK:;;${escapeVcardText(value.address)};;;;`] : []),
     ...(value.note ? [`NOTE:${escapeVcardText(value.note)}`] : []),
     'END:VCARD',

@@ -15,7 +15,7 @@ describe('business economics calculations', () => {
   it('calculates margin and keeps a loss visible', () => {
     const profit = calculate('margin', { revenue: '100000', totalCost: '70000' });
     expect(profit.headline.value).toBe('30');
-    expect(profit.details.find((metric) => metric.label === 'Contribution profit')?.value).toBe('30000');
+    expect(profit.details.find((metric) => metric.label === 'Profit')?.value).toBe('30000');
     expect(profit.tone).toBe('positive');
 
     const loss = calculate('margin', { revenue: '100000', totalCost: '120000' });
@@ -112,9 +112,12 @@ describe('business economics calculations', () => {
       paymentFeePercent: '2',
       returnCost: '30',
       taxCost: '0',
+      feeGstRatePercent: '18',
     });
-    expect(marketplace.headline.value).toBe('32');
-    expect(marketplace.details.find((metric) => metric.label === 'Contribution profit')?.value).toBe('480');
+    // Fees = 270 + 90 + 30 = 390; 18% GST on fees = 70.20; total cost = 1090.20; profit = 409.80 (27.32%)
+    expect(marketplace.headline.value).toBe('27.32');
+    expect(marketplace.details.find((metric) => metric.label === 'Contribution profit')?.value).toBe('409.8');
+    expect(marketplace.details.find((metric) => metric.label === 'GST on fees')?.value).toBe('70.2');
 
     const roas = calculate('roas', {
       adSpend: '50000',
@@ -138,8 +141,12 @@ describe('business economics calculations', () => {
       returnLoss: '40',
       cashCycleCost: '10',
     });
-    expect(result.headline.value).toBe('113.8');
-    expect(result.details.find((metric) => metric.label === 'Expected contribution')?.value).toBe('586.2');
+    // Delivered = 0.92; expected COD fee = 23; fwd = 70; RTO = 8.8; cashCycle = 10 => 111.8
+    // Expected contribution = 0.92*(1200-500) - 111.8 = 644 - 111.8 = 532.2
+    expect(result.headline.value).toBe('111.8');
+    expect(
+      result.details.find((metric) => metric.label === 'Expected contribution (per dispatched order)')?.value,
+    ).toBe('532.2');
   });
 });
 

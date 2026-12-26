@@ -1068,6 +1068,7 @@ html[data-theme='dark'] .tool-icon {
 .document-preview,
 .qr-preview,
 .qr-standee,
+.standee-preview,
 .a4-page,
 .workplace-document-preview {
   color-scheme: light;
@@ -2079,4 +2080,160 @@ html[data-theme='dark'] .tool-icon {
     order: -1;
     display: block;
   }
+}
+
+/* --- Full-site live audit visual & layout fixes --- */
+
+/* 1. Prevent horizontal overflow on mobile Home & narrow screens */
+.studio-shell {
+  overflow-x: clip;
+}
+.home-search-bar input,
+.home-search input,
+.search-bar input {
+  min-width: 0;
+}
+
+/* 2. Prevent sticky top header from clipping headings on auto-scroll */
+html {
+  scroll-padding-top: 92px;
+  scroll-padding-bottom: 88px;
+}
+.studio-content,
+.calculator-card,
+.calculator-result,
+.document-preview,
+.document-result,
+section[tabindex='-1'],
+h1,
+h2 {
+  scroll-margin-top: 92px;
+}
+
+/* 3. Compact monospace styling for QR/URL/Subject payload boxes */
+.studio-shell .result-panel__value--compact {
+  font-size: 13px;
+  line-height: 1.5;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 500;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink-950);
+  margin-top: 6px;
+}
+
+/* 4. Spacing for Important boundaries / notes / decision workbench toolbar */
+.calculator-result .content-card,
+.calculator-result .warning-block,
+.calculator-result .notice {
+  margin-top: 20px;
+}
+.result-breakdown + .field__help,
+.result-panel__content + .field__help {
+  margin-top: 14px;
+}
+.context-note + .radio-group,
+.context-note + fieldset {
+  margin-top: 14px;
+}
+.document-generator-layout .calculator-card__heading + p,
+.document-subtitle {
+  margin-bottom: 12px;
+}
+.workbench-actions,
+.decision-workbench-toolbar {
+  margin-bottom: 20px;
+}
+
+/* 5. Prevent mid-number & mid-word wrapping in schedules and breakdowns */
+.result-breakdown > div {
+  gap: 16px;
+}
+.result-breakdown dd {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.table-scroll table th,
+.table-scroll table td {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 6. Fit 8-column GST invoice preview table cleanly inside desktop 491px pane */
+.gst-invoice-preview .invoice-table-wrap,
+.a4-page .invoice-table-wrap {
+  overflow-x: auto;
+}
+.a4-page .invoice-table {
+  table-layout: auto;
+  width: 100%;
+  font-size: 8.5px;
+}
+.a4-page .invoice-table th,
+.a4-page .invoice-table td {
+  width: auto;
+  padding: 5px 3px;
+}
+.a4-page .invoice-table th:nth-child(2),
+.a4-page .invoice-table td:nth-child(2) {
+  white-space: normal;
+  min-width: 68px;
+}
+
+/* 7. Bottom clearance for sticky document wizard action bar */
+.guided-document-form {
+  padding-bottom: 16px;
+}
+.document-step-actions {
+  margin-top: 28px;
+  padding: 12px 0 8px;
+}
+.document-form-section,
+.document-step-panel {
+  scroll-margin-bottom: 96px;
+}
+
+/* 8. Brand icon crisp rounded background in dark mode */
+[data-theme='dark'] .brand-lockup__icon {
+  border-radius: 7px;
+}
+
+/* 9. Clean spacing on standee preview card */
+.standee-preview {
+  color: #0d1b2a;
+}
+.standee-preview h3,
+.standee-preview p {
+  color: #0d1b2a;
+}
+.standee-preview__brand,
+.standee-preview__prompt,
+.standee-preview__upi,
+.standee-preview__note {
+  color: #475569;
+}
+
+/* 10. Prevent accidental text selection while drawing on signature canvas */
+.signature-pad,
+.signature-canvas-wrap {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* 11. Subtle border consistency for secondary export buttons */
+.result-actions .button--ghost,
+.scenario-actions .button--ghost,
+.checklist__actions .button--ghost {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding-inline: 14px;
 }

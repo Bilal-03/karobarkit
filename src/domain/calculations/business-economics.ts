@@ -29,6 +29,8 @@ export interface BusinessFieldConfig {
   help: string;
   defaultValue: string;
   required?: boolean;
+  type?: 'text' | 'select';
+  options?: Array<{ value: string; label: string }>;
   format?: 'money' | 'percentage' | 'number';
 }
 
@@ -259,11 +261,19 @@ export const businessCalculatorFields: Record<BusinessCalculatorKind, BusinessFi
     },
     {
       name: 'taxCost',
-      label: 'Tax cost',
-      help: 'User-supplied tax cost included for this scenario; classification is not assessed.',
+      label: 'Other tax cost',
+      help: 'Optional extra tax cost per order (excluding GST on marketplace fees below).',
       defaultValue: '0',
       required: false,
       format: 'money',
+    },
+    {
+      name: 'feeGstRatePercent',
+      label: 'GST on marketplace fees (%)',
+      help: 'Indian marketplaces charge 18% GST on platform, shipping and payment fees (often claimable as ITC by GST-registered sellers).',
+      defaultValue: '18',
+      required: false,
+      format: 'percentage',
     },
   ],
   roas: [
@@ -353,6 +363,18 @@ export const businessCalculatorFields: Record<BusinessCalculatorKind, BusinessFi
       defaultValue: '10',
       format: 'money',
     },
+    {
+      name: 'codFeeOnRto',
+      label: 'Is COD fee charged on RTO?',
+      help: 'Most carriers charge COD collection fees only on delivered orders.',
+      defaultValue: 'no',
+      required: false,
+      type: 'select',
+      options: [
+        { value: 'no', label: 'No · delivered orders only' },
+        { value: 'yes', label: 'Yes · charged on every order' },
+      ],
+    },
   ],
 };
 
@@ -426,6 +448,16 @@ function validateWithCalculationError(
   for (const field of fields) {
     const raw = (input[field.name] ?? '').trim();
     if (!raw && field.required === false) continue;
+    if (field.type === 'select') {
+      if (field.options && raw && !field.options.some((opt) => opt.value === raw)) {
+        errors.push({
+          field: field.name,
+          code: 'invalid_option',
+          message: `Choose a valid option for ${field.label.toLowerCase()}.`,
+        });
+      }
+      continue;
+    }
     try {
       if (field.format === 'percentage') parsePercentage(input, kind, field.name);
       else parseField(input, kind, field.name);
@@ -512,7 +544,8 @@ function validateWithCalculationError(
         data: Object.fromEntries(
           fields.map((field) => [
             field.name,
-            (input[field.name] ?? '').trim() || (field.required === false ? '0' : ''),
+            (input[field.name] ?? '').trim() ||
+              (field.type === 'select' ? field.defaultValue : field.required === false ? '0' : ''),
           ]),
         ),
       }
@@ -577,13 +610,13 @@ export function calculateBusinessEconomics(
     const margin = profit.div(revenue).times(100);
     return result(
       kind,
-      metric('Contribution margin', percentage(margin), 'percentage'),
+      metric('Profit margin (on entered costs)', percentage(margin), 'percentage'),
       profit.gt(0) ? 'positive' : profit.lt(0) ? 'negative' : 'neutral',
-      'Revenue less the selected costs, expressed as a percentage of revenue.',
+      'Revenue less the entered costs, expressed as a percentage of revenue.',
       [
         metric('Revenue', money(revenue), 'currency'),
         metric('Total cost', money(totalCost), 'currency'),
-        metric('Contribution profit', money(profit), 'currency'),
+        metric('Profit', money(profit), 'currency'),
       ],
     );
   }
@@ -593,7 +626,6 @@ export function calculateBusinessEconomics(
     const sellingPrice = parseField(values, kind, 'sellingPrice');
     const profit = sellingPrice.minus(unitCost);
     const markup = profit.div(unitCost).times(100);
-    const margin = sellingPrice.isZero() ? new Decimal(0) : profit.div(sellingPrice).times(100);
     return result(
       kind,
       metric('Markup', percentage(markup), 'percentage'),
@@ -603,7 +635,9 @@ export function calculateBusinessEconomics(
         metric('Unit cost', money(unitCost), 'currency'),
         metric('Selling price', money(sellingPrice), 'currency'),
         metric('Profit per unit', money(profit), 'currency'),
-        metric('Margin', percentage(margin), 'percentage'),
+        sellingPrice.isZero()
+          ? metric('Margin', 'Not defined', 'text')
+          : metric('Margin', percentage(profit.div(sellingPrice).times(100)), 'percentage'),
       ],
     );
   }
@@ -705,15 +739,25 @@ export function calculateBusinessEconomics(
     const netBurn = outflows.minus(inflows).div(months);
     return result(
       kind,
-      metric('Net burn per month', money(netBurn), 'currency'),
-      netBurn.gt(0) ? 'negative' : 'positive',
+      metric(
+        netBurn.gt(0)
+          ? 'Net burn per month'
+          : netBurn.isZero()
+            ? 'Net monthly cash flow'
+            : 'Monthly cash surplus',
+        money(netBurn.lt(0) ? netBurn.abs() : netBurn),
+        'currency',
+      ),
+      netBurn.gt(0) ? 'negative' : netBurn.isZero() ? 'neutral' : 'positive',
       netBurn.gt(0)
         ? 'Average monthly cash consumption after inflows.'
-        : 'The scenario has no net monthly burn at this pace.',
+        : netBurn.isZero()
+          ? 'Inflows exactly offset outflows over this period.'
+          : 'Inflows exceed outflows — this scenario generates a monthly cash surplus rather than burning cash.',
       [
         metric('Gross burn per month', money(grossBurn), 'currency'),
         metric('Net cash change', money(netCashChange), 'currency'),
-        metric('Period', decimalToString(months), 'number'),
+        metric('Period (months)', decimalToString(months), 'number'),
       ],
     );
   }
@@ -726,8 +770,8 @@ export function calculateBusinessEconomics(
     const runway = netBurn.gt(0) ? currentCash.div(netBurn) : null;
     return result(
       kind,
-      runway ? metric('Runway', money(runway), 'number') : metric('Runway', 'No burn', 'text'),
-      runway && runway.lt(3) ? 'negative' : 'neutral',
+      runway ? metric('Runway (months)', money(runway), 'number') : metric('Runway', 'No burn', 'text'),
+      runway && runway.lt(3) ? 'negative' : runway ? 'neutral' : 'positive',
       runway
         ? 'Estimated months until the current cash balance is consumed at this net burn.'
         : 'This scenario does not consume cash at the selected monthly pace.',
@@ -748,25 +792,26 @@ export function calculateBusinessEconomics(
     const paymentRate = parsePercentage(values, kind, 'paymentFeePercent');
     const returnCost = parseField(values, kind, 'returnCost');
     const taxCost = parseField(values, kind, 'taxCost');
+    const feeGstRate = (values.feeGstRatePercent ?? '').trim()
+      ? parsePercentage(values, kind, 'feeGstRatePercent')
+      : new Decimal(18);
     const platformFee = sellingPrice.times(platformRate.div(100));
     const paymentFee = sellingPrice.times(paymentRate.div(100));
-    const totalCost = productCost
-      .plus(platformFee)
-      .plus(shipping)
-      .plus(paymentFee)
-      .plus(returnCost)
-      .plus(taxCost);
+    const preTaxFees = platformFee.plus(shipping).plus(paymentFee);
+    const feeGst = preTaxFees.times(feeGstRate.div(100));
+    const totalCost = productCost.plus(preTaxFees).plus(feeGst).plus(returnCost).plus(taxCost);
     const profit = sellingPrice.minus(totalCost);
     const margin = profit.div(sellingPrice).times(100);
     return result(
       kind,
       metric('Marketplace contribution margin', percentage(margin), 'percentage'),
       profit.gt(0) ? 'positive' : profit.lt(0) ? 'negative' : 'neutral',
-      'Vendor-neutral contribution economics using user-supplied platform, fulfilment, payment, return and tax assumptions.',
+      `Includes ${decimalToString(feeGstRate)}% GST on marketplace/shipping/payment fees (often claimable as ITC by GST-registered sellers). TCS (0.5%) and TDS u/s 194-O (0.1%) cash-flow deductions are separate.`,
       [
         metric('Contribution profit', money(profit), 'currency'),
         metric('Platform fee', money(platformFee), 'currency'),
         metric('Payment fee', money(paymentFee), 'currency'),
+        metric('GST on fees', money(feeGst), 'currency'),
         metric('Total cost', money(totalCost), 'currency'),
       ],
     );
@@ -791,7 +836,9 @@ export function calculateBusinessEconomics(
       [
         metric('Attributed revenue', money(revenue), 'currency'),
         metric('Contribution profit', money(contribution), 'currency'),
-        metric('Contribution margin', percentage(contributionMargin), 'percentage'),
+        revenue.isZero()
+          ? metric('Contribution margin', 'Not defined', 'text')
+          : metric('Contribution margin', percentage(contributionMargin), 'percentage'),
         metric(
           'Break-even ROAS',
           breakEvenRoas ? decimalToString(breakEvenRoas) : 'Not available',
@@ -809,28 +856,39 @@ export function calculateBusinessEconomics(
   const rtoRate = parsePercentage(values, kind, 'rtoRate');
   const returnLoss = parseField(values, kind, 'returnLoss');
   const cashCycleCost = parseField(values, kind, 'cashCycleCost');
-  const expectedRtoCost = rtoRate.div(100).times(returnShipping.plus(returnLoss));
-  const expectedCost = productCost
-    .plus(codFee)
+  const rtoShare = rtoRate.div(100);
+  const deliveredShare = new Decimal(1).minus(rtoShare);
+  const codFeeOnRto = values.codFeeOnRto === 'yes';
+  const expectedRevenue = deliveredShare.times(orderValue);
+  const expectedCogs = deliveredShare.times(productCost);
+  const expectedCodFee = codFeeOnRto ? codFee : deliveredShare.times(codFee);
+  const expectedRtoCost = rtoShare.times(returnShipping.plus(returnLoss));
+  const expectedLogisticsAndCod = expectedCodFee
     .plus(forwardShipping)
     .plus(expectedRtoCost)
     .plus(cashCycleCost);
-  const expectedContribution = orderValue.minus(expectedCost);
+  const expectedContribution = expectedRevenue.minus(expectedCogs).minus(expectedLogisticsAndCod);
   const expectedMargin = expectedContribution.div(orderValue).times(100);
+  const costPerDelivered = deliveredShare.gt(0) ? expectedLogisticsAndCod.div(deliveredShare) : null;
   return result(
     kind,
-    metric(
-      'Expected COD cost',
-      money(codFee.plus(forwardShipping).plus(expectedRtoCost).plus(cashCycleCost)),
-      'currency',
-    ),
+    metric('Expected COD cost (per dispatched order)', money(expectedLogisticsAndCod), 'currency'),
     expectedContribution.gt(0) ? 'positive' : expectedContribution.lt(0) ? 'negative' : 'neutral',
-    'Expected-value estimate using the user-supplied RTO rate and per-order cost assumptions.',
+    'Expected value per dispatched order: RTO orders collect ₹0, recover inventory less return loss, and exclude COD fee unless charged on RTO.',
     [
-      metric('Expected contribution', money(expectedContribution), 'currency'),
+      metric('Expected contribution (per dispatched order)', money(expectedContribution), 'currency'),
+      metric('Expected revenue (delivered share)', money(expectedRevenue), 'currency'),
       metric('Expected RTO cost', money(expectedRtoCost), 'currency'),
       metric('Expected contribution margin', percentage(expectedMargin), 'percentage'),
-      metric('Product cost', money(productCost), 'currency'),
+      ...(costPerDelivered
+        ? [metric('Effective COD & shipping cost per delivered order', money(costPerDelivered), 'currency')]
+        : [
+            metric(
+              'Effective COD & shipping cost per delivered order',
+              'No delivered orders (100% RTO)',
+              'text',
+            ),
+          ]),
     ],
   );
 }

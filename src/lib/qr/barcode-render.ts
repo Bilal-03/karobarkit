@@ -23,8 +23,8 @@ export function renderBarcodeSvg(result: BarcodeResult, options: { height?: numb
     throw new BarcodeRenderError('Choose a supported barcode height.');
   if (!result.modulePattern || !/^[1-9]+$/u.test(result.modulePattern)) throw new BarcodeRenderError();
 
-  const quiet = 12;
   const moduleWidth = result.width;
+  const quiet = Math.max(12, moduleWidth * 11);
   const barcodeWidth =
     Array.from(result.modulePattern, Number).reduce((sum, value) => sum + value, 0) * moduleWidth;
   const labelHeight = result.showLabel ? 28 : 0;

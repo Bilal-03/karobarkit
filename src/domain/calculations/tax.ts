@@ -10,6 +10,7 @@ import {
 import {
   addIsoDays,
   compareIsoDates,
+  currentIndiaIsoDate,
   daysBetweenIsoDates,
   isIsoDate,
 } from '@/domain/policies/effective-dated';
@@ -130,6 +131,15 @@ const CORPORATE_POLICY: TaxPolicySnapshot = {
   lastVerifiedOn: INCOME_TAX_POLICY_AS_OF,
   reviewIntervalDays: 30,
 };
+const CORPORATE_TY_POLICY: TaxPolicySnapshot = {
+  id: 'it-domestic-company-ty-2026-27-v1',
+  act: 'Income Tax Act, 2025',
+  period: 'Tax Year 2026-27 · FY 2026-27',
+  effectiveFrom: '2026-04-01',
+  effectiveTo: '2027-03-31',
+  lastVerifiedOn: '2026-12-26',
+  reviewIntervalDays: 30,
+};
 const PRESUMPTIVE_POLICY: TaxPolicySnapshot = {
   id: 'it-presumptive-ay-2026-27-v1',
   act: 'Income Tax Act, 1961',
@@ -161,7 +171,7 @@ const TAX_SOURCE_IDS: Record<TaxCalculatorKind, string[]> = {
 };
 
 function currentIsoDate() {
-  return new Date().toISOString().slice(0, 10);
+  return currentIndiaIsoDate();
 }
 
 export function getTaxPolicyFreshness(
@@ -288,7 +298,8 @@ export const taxCalculatorFields: Record<TaxCalculatorKind, TaxFieldConfig[]> = 
       type: 'select',
       options: [
         { value: 'contractor', label: 'Contractor / sub-contractor' },
-        { value: 'professional', label: 'Professional or technical service' },
+        { value: 'professional', label: 'Professional service (10%)' },
+        { value: 'professional-fts', label: 'Technical service / royalty / call centre (2%)' },
         { value: 'rent-building', label: 'Rent of land, building or furniture' },
         { value: 'rent-plant', label: 'Rent of plant, machinery or equipment' },
         { value: 'commission', label: 'Commission or brokerage' },
@@ -342,9 +353,12 @@ export const taxCalculatorFields: Record<TaxCalculatorKind, TaxFieldConfig[]> = 
       name: 'taxPeriod',
       label: 'Tax period',
       defaultValue: 'ay-2026-27',
-      help: 'This release supports the AY 2026-27 domestic-company policy snapshot only.',
+      help: 'AY 2026-27 uses MAT 15% (1961 Act). Tax Year 2026-27 uses MAT 14% (Income Tax Act, 2025, Sec 200/201).',
       type: 'select',
-      options: [{ value: 'ay-2026-27', label: 'AY 2026-27 · FY 2025-26' }],
+      options: [
+        { value: 'ay-2026-27', label: 'AY 2026-27 · FY 2025-26 (MAT 15%)' },
+        { value: 'ty-2026-27', label: 'Tax Year 2026-27 · FY 2026-27 (MAT 14%)' },
+      ],
     },
     {
       name: 'regime',
@@ -353,11 +367,11 @@ export const taxCalculatorFields: Record<TaxCalculatorKind, TaxFieldConfig[]> = 
       help: 'Select a regime already confirmed for the company. This tool does not decide eligibility for a concessional section.',
       type: 'select',
       options: [
-        { value: 'normal-25', label: 'Normal rate · turnover condition met (25%)' },
+        { value: 'normal-25', label: 'Normal rate · turnover ≤ ₹400 Cr (25%)' },
         { value: 'normal-30', label: 'Normal rate · other domestic company (30%)' },
-        { value: '115baa', label: 'Section 115BAA · 22%' },
-        { value: '115bab-business', label: 'Section 115BAB · business income (15%)' },
-        { value: '115bab-other', label: 'Section 115BAB · other income (22%)' },
+        { value: '115baa', label: 'Section 115BAA / 200 · 22% (flat 10% surcharge)' },
+        { value: '115bab-business', label: 'Section 115BAB / 201 · business (15%, flat 10% surcharge)' },
+        { value: '115bab-other', label: 'Section 115BAB / 201 · other (22%, flat 10% surcharge)' },
       ],
     },
     ...amountFields([
@@ -401,7 +415,7 @@ export const taxCalculatorFields: Record<TaxCalculatorKind, TaxFieldConfig[]> = 
       name: 'entityType',
       label: 'Entity type',
       defaultValue: 'individual',
-      help: 'Eligibility differs by scheme; companies, LLPs and non-residents are stopped in this version.',
+      help: 'Eligibility differs by scheme: 44AD (ind/HUF/firm), 44ADA (ind/firm excluding LLP), 44AE (any resident entity up to 10 goods carriages).',
       type: 'select',
       options: [
         { value: 'individual', label: 'Resident individual' },
@@ -542,11 +556,11 @@ export const taxCalculatorFields: Record<TaxCalculatorKind, TaxFieldConfig[]> = 
     },
     {
       name: 'state',
-      label: 'Work state',
+      label: 'Work state / PT basis',
       defaultValue: 'user-entered',
-      help: 'Professional-tax slabs vary by state and employer setup, so the amount remains user-entered.',
+      help: 'Professional-tax slabs vary by state (Maharashtra is ₹2,500/year with ₹300 in Feb). Enter your annual PT below.',
       type: 'select',
-      options: [{ value: 'user-entered', label: 'State selected; enter professional tax below' }],
+      options: [{ value: 'user-entered', label: 'Manual state PT (entered below)' }],
     },
     ...amountFields([
       [
@@ -618,9 +632,9 @@ export const taxCalculatorFields: Record<TaxCalculatorKind, TaxFieldConfig[]> = 
       ['edliRate', 'EDLI rate (%)', '0.5', 'Employer EDLI estimate.', false],
       [
         'adminCharge',
-        'EPF administration charge',
+        'Employer EPF administration charge',
         '0',
-        'Enter an employee-attributed share if you need it; establishment minimums are not allocated automatically.',
+        'Optional employer-side EPF admin charge (typically 0.5% of EPF wages; establishment minimums are not allocated automatically).',
         false,
       ],
     ]),
@@ -727,46 +741,62 @@ function parseMoney(
   value: string,
   field: string,
   errors: FieldError[],
-  options: { required?: boolean } = {},
+  options: { required?: boolean; allowNegative?: boolean; label?: string } = {},
 ) {
+  const display = options.label ?? field;
   if (value.trim() === '' && options.required === false) return new Decimal(0);
   try {
     const parsed = parseDecimal(value);
-    if (parsed.isNegative())
-      errors.push({ field, code: 'must_be_non_negative', message: `${field} cannot be negative.` });
+    if (!options.allowNegative && parsed.isNegative())
+      errors.push({ field, code: 'must_be_non_negative', message: `${display} cannot be negative.` });
     if (parsed.decimalPlaces() > 2)
       errors.push({
         field,
         code: 'unsafe_precision',
-        message: `${field} can have at most two decimal places.`,
+        message: `${display} can have at most two decimal places.`,
       });
-    if (parsed.gt(MAX_AMOUNT))
-      errors.push({ field, code: 'too_large', message: `${field} is above the supported limit.` });
+    if (parsed.abs().gt(MAX_AMOUNT))
+      errors.push({ field, code: 'too_large', message: `${display} is above the supported limit.` });
     return parsed;
   } catch (error) {
     errors.push({
       field,
       code: 'invalid_number',
-      message: error instanceof Error ? error.message : `Enter a valid ${field}.`,
+      message: error instanceof Error ? error.message : `Enter a valid ${display.toLowerCase()}.`,
     });
     return new Decimal(0);
   }
 }
 
-function parseRate(value: string, field: string, errors: FieldError[]) {
-  const parsed = parseMoney(value, field, errors);
+function parseRate(
+  value: string,
+  field: string,
+  errors: FieldError[],
+  options: { required?: boolean; label?: string } = {},
+) {
+  const display = options.label ?? field;
+  const parsed = parseMoney(value, field, errors, options);
   if (parsed.gt(100))
-    errors.push({ field, code: 'rate_out_of_range', message: `${field} must be between 0% and 100%.` });
+    errors.push({ field, code: 'rate_out_of_range', message: `${display} must be between 0% and 100%.` });
   return parsed;
 }
 
-function parseInteger(value: string, field: string, errors: FieldError[], min = 0, max = 1000000) {
-  const parsed = parseMoney(value, field, errors);
+function parseInteger(
+  value: string,
+  field: string,
+  errors: FieldError[],
+  min = 0,
+  max = 1000000,
+  options: { required?: boolean; label?: string } = {},
+) {
+  const display = options.label ?? field;
+  const parsed = parseMoney(value, field, errors, options);
+  if (value.trim() === '' && options.required === false) return parsed;
   if (!parsed.isInteger() || parsed.lt(min) || parsed.gt(max)) {
     errors.push({
       field,
       code: 'whole_number_required',
-      message: `${field} must be a whole number between ${min} and ${max}.`,
+      message: `${display} must be a whole number between ${min} and ${max}.`,
     });
   }
   return parsed;
@@ -808,15 +838,22 @@ export function validateTaxCalculatorInput(
   const requireField = (field: string, message = `Enter ${field}.`) => {
     if (!value[field]) errors.push({ field, code: 'required', message });
   };
-  const commonMoney = (fields: string[]) =>
-    fields.forEach((field) => parseMoney(value[field] ?? '', field, errors));
+  const commonMoney = (fields: string[], required = true) =>
+    fields.forEach((field) => parseMoney(value[field] ?? '', field, errors, { required }));
+  const fieldLabel = (field: string) =>
+    taxCalculatorFields[kind].find((item) => item.name === field)?.label ?? field;
 
   if (kind === 'income-tax') {
     requireField('taxPeriod', 'Choose a tax period.');
     requireField('taxRegime', 'Choose a tax regime.');
     requireField('residentialStatus', 'Choose a residential status.');
     requireField('ageCategory', 'Choose an age category.');
-    commonMoney(['salaryIncome', 'housePropertyIncome', 'otherIncome', 'deductions', 'taxAlreadyPaid']);
+    commonMoney(['salaryIncome', 'otherIncome', 'deductions']);
+    parseMoney(value.housePropertyIncome ?? '', 'housePropertyIncome', errors, {
+      allowNegative: true,
+      label: fieldLabel('housePropertyIncome'),
+    });
+    commonMoney(['taxAlreadyPaid'], false);
     if (value.taxPeriod === 'ty-2026-27' && value.taxRegime === 'old') {
       errors.push({
         field: 'taxRegime',
@@ -849,7 +886,19 @@ export function validateTaxCalculatorInput(
     requireField('payeeType', 'Choose a payee type.');
     requireField('payeeResidency', 'Choose payee residency.');
     requireField('panStatus', 'Choose PAN status.');
-    commonMoney(['paymentAmount', 'cumulativeAmount']);
+    const paymentAmount = parseMoney(value.paymentAmount ?? '', 'paymentAmount', errors, {
+      label: fieldLabel('paymentAmount'),
+    });
+    const cumulativeAmount = parseMoney(value.cumulativeAmount ?? '', 'cumulativeAmount', errors, {
+      label: fieldLabel('cumulativeAmount'),
+    });
+    if (cumulativeAmount.lt(paymentAmount)) {
+      errors.push({
+        field: 'cumulativeAmount',
+        code: 'cumulative_below_payment',
+        message: 'Cumulative amount cannot be less than the current payment or credit amount.',
+      });
+    }
     if (value.payeeResidency === 'non-resident')
       errors.push({
         field: 'payeeResidency',
@@ -858,14 +907,15 @@ export function validateTaxCalculatorInput(
       });
   } else if (kind === 'corporate-tax') {
     requireField('taxPeriod', 'Choose a tax period.');
-    if (value.taxPeriod !== 'ay-2026-27')
+    if (!['ay-2026-27', 'ty-2026-27'].includes(value.taxPeriod ?? ''))
       errors.push({
         field: 'taxPeriod',
         code: 'unsupported_period',
-        message: 'Only the AY 2026-27 domestic-company policy snapshot is available in this release.',
+        message: 'Choose AY 2026-27 or Tax Year 2026-27.',
       });
     requireField('regime', 'Choose a company tax regime.');
-    commonMoney(['taxableIncome', 'bookProfit']);
+    commonMoney(['taxableIncome']);
+    commonMoney(['bookProfit'], false);
   } else if (kind === 'presumptive-tax') {
     requireField('assessmentYear', 'Choose an assessment year.');
     if (value.assessmentYear !== 'ay-2026-27')
@@ -878,11 +928,6 @@ export function validateTaxCalculatorInput(
     requireField('entityType', 'Choose an entity type.');
     requireField('activity', 'Choose an activity type.');
     requireField('resident', 'Choose resident status.');
-    commonMoney(['turnover', 'vehicleCount', 'vehicleMonths']);
-    const vehicleCount = parseInteger(value.vehicleCount ?? '', 'vehicleCount', errors, 0, 10);
-    parseInteger(value.vehicleMonths ?? '', 'vehicleMonths', errors, 0, 12);
-    const turnover = parseMoney(value.turnover ?? '', 'turnover', errors);
-    const cashPercent = parseRate(value.cashReceiptPercent ?? '', 'cashReceiptPercent', errors);
     if (value.resident !== 'yes') {
       errors.push({
         field: 'resident',
@@ -891,11 +936,17 @@ export function validateTaxCalculatorInput(
       });
     }
     if (value.scheme === '44ad') {
+      const turnover = parseMoney(value.turnover ?? '', 'turnover', errors, {
+        label: fieldLabel('turnover'),
+      });
+      const cashPercent = parseRate(value.cashReceiptPercent ?? '', 'cashReceiptPercent', errors, {
+        label: fieldLabel('cashReceiptPercent'),
+      });
       if (!['individual', 'huf', 'partnership-firm'].includes(value.entityType ?? '')) {
         errors.push({
           field: 'entityType',
           code: 'ineligible_entity',
-          message: '44AD is limited to the supported individual, HUF or partnership-firm choices.',
+          message: '44AD is limited to resident individuals, HUFs or partnership firms.',
         });
       }
       if (value.activity !== 'business') {
@@ -903,37 +954,51 @@ export function validateTaxCalculatorInput(
           field: 'activity',
           code: 'ineligible_activity',
           message:
-            'Specified professions, commission/brokerage and goods-carriage activities are not supported under this 44AD path.',
+            'Specified professions, commission/brokerage and goods-carriage activities are not eligible under 44AD.',
         });
       }
       const limit = cashPercent.lte(5) ? new Decimal('30000000') : new Decimal('20000000');
-      if (turnover.gt(limit))
+      if (turnover.gt(limit)) {
         errors.push({
           field: 'turnover',
           code: 'threshold_exceeded',
-          message: `44AD receipts exceed the supported threshold of ₹${limit.toFixed(0)} for this cash-receipt share.`,
+          message: `44AD receipts exceed the supported limit of ₹${limit.eq('30000000') ? '3,00,00,000' : '2,00,00,000'} for this cash-receipt share.`,
         });
+      }
     } else if (value.scheme === '44ada') {
+      const turnover = parseMoney(value.turnover ?? '', 'turnover', errors, {
+        label: fieldLabel('turnover'),
+      });
+      const cashPercent = parseRate(value.cashReceiptPercent ?? '', 'cashReceiptPercent', errors, {
+        label: fieldLabel('cashReceiptPercent'),
+      });
       if (!['individual', 'partnership-firm'].includes(value.entityType ?? ''))
         errors.push({
           field: 'entityType',
           code: 'ineligible_entity',
-          message: '44ADA is limited to the supported resident individual or partnership-firm choices.',
+          message: '44ADA is limited to resident individuals or partnership firms (excluding LLPs).',
         });
       if (value.activity !== 'specified-profession')
         errors.push({
           field: 'activity',
           code: 'ineligible_activity',
-          message: '44ADA requires a specified profession in the supported path.',
+          message: '44ADA requires a specified profession.',
         });
       const limit = cashPercent.lte(5) ? new Decimal('7500000') : new Decimal('5000000');
-      if (turnover.gt(limit))
+      if (turnover.gt(limit)) {
         errors.push({
           field: 'turnover',
           code: 'threshold_exceeded',
-          message: `44ADA receipts exceed the supported threshold of ₹${limit.toFixed(0)} for this cash-receipt share.`,
+          message: `44ADA receipts exceed the supported limit of ₹${limit.eq('7500000') ? '75,00,000' : '50,00,000'} for this cash-receipt share.`,
         });
+      }
     } else {
+      const vehicleCount = parseInteger(value.vehicleCount ?? '', 'vehicleCount', errors, 1, 10, {
+        label: fieldLabel('vehicleCount'),
+      });
+      parseInteger(value.vehicleMonths ?? '', 'vehicleMonths', errors, 1, 12, {
+        label: fieldLabel('vehicleMonths'),
+      });
       if (value.activity !== 'goods-carriage')
         errors.push({
           field: 'activity',
@@ -961,29 +1026,35 @@ export function validateTaxCalculatorInput(
         code: 'policy_unavailable',
         message: 'The payroll policy snapshot covers dates from 21 November 2025 through 31 March 2027.',
       });
-    commonMoney([
-      'basicAnnual',
-      'dearnessAllowanceAnnual',
-      'hraAnnual',
-      'otherAllowancesAnnual',
-      'bonusAnnual',
-      'employerPfAnnual',
-      'gratuityProvisionAnnual',
-      'insuranceAnnual',
-      'otherBenefitsAnnual',
-    ]);
+    commonMoney(['basicAnnual']);
+    commonMoney(
+      [
+        'dearnessAllowanceAnnual',
+        'hraAnnual',
+        'otherAllowancesAnnual',
+        'bonusAnnual',
+        'employerPfAnnual',
+        'gratuityProvisionAnnual',
+        'insuranceAnnual',
+        'otherBenefitsAnnual',
+      ],
+      false,
+    );
   } else if (kind === 'in-hand-salary') {
     requireField('taxPeriod', 'Choose a tax period.');
     requireField('taxRegime', 'Choose a tax regime.');
     requireField('state', 'Choose a work state.');
-    commonMoney([
-      'grossAnnualEarnings',
-      'annualExemptions',
-      'annualDeductions',
-      'employeePfAnnual',
-      'professionalTaxAnnual',
-      'otherDeductionsAnnual',
-    ]);
+    commonMoney(['grossAnnualEarnings']);
+    commonMoney(
+      [
+        'annualExemptions',
+        'annualDeductions',
+        'employeePfAnnual',
+        'professionalTaxAnnual',
+        'otherDeductionsAnnual',
+      ],
+      false,
+    );
     if (value.taxPeriod === 'ty-2026-27' && value.taxRegime === 'old')
       errors.push({
         field: 'taxRegime',
@@ -998,19 +1069,31 @@ export function validateTaxCalculatorInput(
         code: 'policy_unavailable',
         message: 'The EPFO policy snapshot covers dates from 21 November 2025 through 31 March 2027.',
       });
-    commonMoney([
-      'monthlyBasicDa',
-      'wageCeiling',
-      'employeeRate',
-      'employerRate',
-      'epsRate',
-      'edliRate',
-      'adminCharge',
-    ]);
-    parseRate(value.employeeRate ?? '', 'employeeRate', errors);
-    parseRate(value.employerRate ?? '', 'employerRate', errors);
-    parseRate(value.epsRate ?? '', 'epsRate', errors);
-    parseRate(value.edliRate ?? '', 'edliRate', errors);
+    commonMoney(['monthlyBasicDa', 'wageCeiling']);
+    commonMoney(['adminCharge'], false);
+    parseRate(value.employeeRate ?? '', 'employeeRate', errors, {
+      required: false,
+      label: fieldLabel('employeeRate'),
+    });
+    const employerRate = parseRate(value.employerRate ?? '', 'employerRate', errors, {
+      required: false,
+      label: fieldLabel('employerRate'),
+    });
+    const epsRate = parseRate(value.epsRate ?? '', 'epsRate', errors, {
+      required: false,
+      label: fieldLabel('epsRate'),
+    });
+    parseRate(value.edliRate ?? '', 'edliRate', errors, {
+      required: false,
+      label: fieldLabel('edliRate'),
+    });
+    if (epsRate.gt(employerRate)) {
+      errors.push({
+        field: 'epsRate',
+        code: 'eps_exceeds_employer',
+        message: 'EPS share (%) cannot exceed the employer total PF rate (%).',
+      });
+    }
     requireField('membership', 'Choose EPF membership.');
     requireField('higherWageOption', 'Choose the wage-basis option.');
     requireField('epsEligible', 'Choose EPS eligibility.');
@@ -1024,9 +1107,14 @@ export function validateTaxCalculatorInput(
       });
     requireField('employmentType', 'Choose employment type.');
     requireField('event', 'Choose the gratuity event.');
-    commonMoney(['completedYears', 'additionalMonths', 'lastDrawnWages', 'gratuityCap']);
-    parseInteger(value.completedYears ?? '', 'completedYears', errors, 0, 80);
-    parseInteger(value.additionalMonths ?? '', 'additionalMonths', errors, 0, 11);
+    parseInteger(value.completedYears ?? '', 'completedYears', errors, 0, 80, {
+      label: fieldLabel('completedYears'),
+    });
+    parseInteger(value.additionalMonths ?? '', 'additionalMonths', errors, 0, 11, {
+      required: false,
+      label: fieldLabel('additionalMonths'),
+    });
+    commonMoney(['lastDrawnWages', 'gratuityCap']);
     if (value.employmentType === 'seasonal' || value.employmentType === 'piece-rated')
       errors.push({
         field: 'employmentType',
@@ -1116,28 +1204,70 @@ function surchargeRate(income: Decimal, regime: string) {
   return regime === 'old' && income.gt(50000000) ? new Decimal(37) : new Decimal(25);
 }
 
+function roundNearestTen(value: Decimal) {
+  return value.div(10).toDecimalPlaces(0, Decimal.ROUND_HALF_UP).times(10);
+}
+
+function surchargeWithMarginalRelief(
+  income: Decimal,
+  taxAfterRebate: Decimal,
+  regime: string,
+  ageCategory: string,
+) {
+  const surchargePercent = surchargeRate(income, regime);
+  const rawSurcharge = taxAfterRebate.times(surchargePercent).div(100);
+  const thresholds =
+    regime === 'old' ? ['5000000', '10000000', '20000000', '50000000'] : ['5000000', '10000000', '20000000'];
+  let totalWithSurcharge = taxAfterRebate.plus(rawSurcharge);
+  for (const thresholdStr of thresholds) {
+    const threshold = new Decimal(thresholdStr);
+    if (income.gt(threshold)) {
+      const baseAtThreshold = taxBySlabs(threshold, regime, ageCategory);
+      const rateAtThreshold = surchargeRate(threshold, regime);
+      const cap = baseAtThreshold
+        .times(new Decimal(1).plus(rateAtThreshold.div(100)))
+        .plus(income.minus(threshold));
+      if (cap.lt(totalWithSurcharge)) {
+        totalWithSurcharge = cap;
+      }
+    }
+  }
+  const surcharge = Decimal.max(totalWithSurcharge.minus(taxAfterRebate), 0);
+  return { surchargePercent, surcharge };
+}
+
 function calculateIndividualTax(value: TaxCalculatorInput) {
   const policy = value.taxPeriod === 'ty-2026-27' ? INCOME_TAX_TY_POLICY : INCOME_TAX_AY_POLICY;
+  const regime = value.taxRegime ?? 'new';
+  const ageCategory = value.ageCategory ?? 'below-60';
   const salary = parseDecimal(value.salaryIncome ?? '0');
   const houseProperty = parseDecimal(value.housePropertyIncome ?? '0');
   const other = parseDecimal(value.otherIncome ?? '0');
   const deductions = parseDecimal(value.deductions ?? '0');
-  const taxableIncome = Decimal.max(salary.plus(houseProperty).plus(other).minus(deductions), 0);
-  const taxBeforeRebate = taxBySlabs(
-    taxableIncome,
-    value.taxRegime ?? 'new',
-    value.ageCategory ?? 'below-60',
-  );
+  const rawTaxable = Decimal.max(salary.plus(houseProperty).plus(other).minus(deductions), 0);
+  const taxableIncome = roundNearestTen(rawTaxable);
+  const taxBeforeRebate = taxBySlabs(taxableIncome, regime, ageCategory);
   const resident = value.residentialStatus === 'resident';
-  const rebateLimit = value.taxRegime === 'new' ? new Decimal('1200000') : new Decimal('500000');
-  const rebateCap = value.taxRegime === 'new' ? new Decimal('60000') : new Decimal('12500');
-  const rebate =
-    resident && taxableIncome.lte(rebateLimit) ? Decimal.min(taxBeforeRebate, rebateCap) : new Decimal(0);
-  const taxAfterRebate = taxBeforeRebate.minus(rebate);
-  const surchargePercent = surchargeRate(taxableIncome, value.taxRegime ?? 'new');
-  const surcharge = taxAfterRebate.times(surchargePercent).div(100);
+  const rebateLimit = regime === 'new' ? new Decimal('1200000') : new Decimal('500000');
+  const rebateCap = regime === 'new' ? new Decimal('60000') : new Decimal('12500');
+  let rebate = new Decimal(0);
+  if (resident) {
+    if (taxableIncome.lte(rebateLimit)) {
+      rebate = Decimal.min(taxBeforeRebate, rebateCap);
+    } else if (regime === 'new') {
+      const excessOverLimit = taxableIncome.minus(rebateLimit);
+      rebate = Decimal.max(0, taxBeforeRebate.minus(excessOverLimit));
+    }
+  }
+  const taxAfterRebate = Decimal.max(taxBeforeRebate.minus(rebate), 0);
+  const { surchargePercent, surcharge } = surchargeWithMarginalRelief(
+    taxableIncome,
+    taxAfterRebate,
+    regime,
+    ageCategory,
+  );
   const cess = taxAfterRebate.plus(surcharge).times('4').div(100);
-  const grossTax = taxAfterRebate.plus(surcharge).plus(cess);
+  const grossTax = roundNearestTen(taxAfterRebate.plus(surcharge).plus(cess));
   const paid = parseDecimal(value.taxAlreadyPaid ?? '0');
   return {
     policy,
@@ -1156,23 +1286,34 @@ function calculateIndividualTax(value: TaxCalculatorInput) {
 function calculateIncomeTax(value: TaxCalculatorInput) {
   const computed = calculateIndividualTax(value);
   const warnings = [
-    'This is a simplified ordinary-income estimate. Capital gains, business income, special-rate income, loss set-off, marginal relief and filing validation are excluded.',
-    'Deductions and salary adjustments are user-entered; verify them against the applicable Act, Form 16 and return validation rules.',
+    'Simplified ordinary-income estimate with Section 87A / surcharge marginal relief and nearest-₹10 rounding (Sec 288A/288B). Capital gains, business income, special rates and filing checks are excluded.',
+    'Deductions and salary adjustments are user-entered; verify them against Form 16 and the applicable Act.',
   ];
+  const houseProperty = parseDecimal(value.housePropertyIncome ?? '0');
+  if (houseProperty.isNegative()) {
+    warnings.push(
+      value.taxRegime === 'old'
+        ? 'Old regime caps house-property loss set-off against other income at ₹2,00,000 per year (balance carried forward).'
+        : 'Self-occupied house-property loss cannot be set off under the new tax regime.',
+    );
+  }
   return result(
     'income-tax',
     computed.policy,
     moneyMetric('Estimated total tax', computed.grossTax),
-    'Estimated income tax after the selected slab, rebate, surcharge and 4% health and education cess.',
+    'Estimated income tax after slab rates, Section 87A rebate & marginal relief, surcharge, 4% cess and nearest-₹10 rounding.',
     [
-      moneyMetric('Taxable income', computed.taxableIncome),
+      moneyMetric('Taxable income (rounded u/s 288A)', computed.taxableIncome),
       moneyMetric('Tax before rebate', computed.taxBeforeRebate),
-      moneyMetric('Section 87A rebate', computed.rebate),
+      moneyMetric('Section 87A rebate / relief', computed.rebate),
       percentMetric('Surcharge rate', computed.surchargePercent),
-      moneyMetric('Surcharge', computed.surcharge),
-      moneyMetric('Health and education cess', computed.cess),
+      moneyMetric('Surcharge (after marginal relief)', computed.surcharge),
+      moneyMetric('Health and education cess (4%)', computed.cess),
       moneyMetric('Tax already paid', computed.paid),
-      moneyMetric('Estimated balance after credit', computed.net),
+      moneyMetric(
+        computed.net.isNegative() ? 'Estimated refund due' : 'Estimated balance payable',
+        computed.net.abs(),
+      ),
     ],
     warnings,
     computed.grossTax.isZero() ? 'positive' : 'neutral',
@@ -1181,7 +1322,14 @@ function calculateIncomeTax(value: TaxCalculatorInput) {
 
 const tdsRules: Record<
   string,
-  { threshold: Decimal; singleThreshold?: Decimal; rate: Decimal; alternateRate?: Decimal; label: string }
+  {
+    threshold: Decimal;
+    monthlyThreshold?: Decimal;
+    singleThreshold?: Decimal;
+    rate: Decimal;
+    alternateRate?: Decimal;
+    label: string;
+  }
 > = {
   contractor: {
     threshold: new Decimal('100000'),
@@ -1193,15 +1341,22 @@ const tdsRules: Record<
   professional: {
     threshold: new Decimal('50000'),
     rate: new Decimal('10'),
-    label: 'Professional or technical service',
+    label: 'Professional service',
+  },
+  'professional-fts': {
+    threshold: new Decimal('50000'),
+    rate: new Decimal('2'),
+    label: 'Technical service / royalty / call centre',
   },
   'rent-building': {
-    threshold: new Decimal('240000'),
+    threshold: new Decimal('50000'),
+    monthlyThreshold: new Decimal('50000'),
     rate: new Decimal('10'),
     label: 'Rent of land, building or furniture',
   },
   'rent-plant': {
-    threshold: new Decimal('240000'),
+    threshold: new Decimal('50000'),
+    monthlyThreshold: new Decimal('50000'),
     rate: new Decimal('2'),
     label: 'Rent of plant, machinery or equipment',
   },
@@ -1213,25 +1368,36 @@ function calculateTds(value: TaxCalculatorInput) {
     (value.paymentDate ?? '') < (value.creditDate ?? '') ? value.paymentDate! : value.creditDate!;
   const isNewAct = triggerDate >= '2026-04-01';
   const policy = isNewAct ? TDS_NEW_POLICY : TDS_OLD_POLICY;
-  const rule = tdsRules[value.paymentType ?? 'contractor'] ?? tdsRules.contractor!;
+  const paymentType = value.paymentType ?? 'contractor';
+  const rule = tdsRules[paymentType] ?? tdsRules.contractor!;
   const amount = parseDecimal(value.paymentAmount ?? '0');
   const cumulative = parseDecimal(value.cumulativeAmount ?? '0');
-  const thresholdMet =
-    cumulative.gt(rule.threshold) || Boolean(rule.singleThreshold && amount.gt(rule.singleThreshold));
+  const isRent = Boolean(rule.monthlyThreshold);
+  const thresholdMet = isRent
+    ? amount.gt(rule.monthlyThreshold!)
+    : cumulative.gt(rule.threshold) || Boolean(rule.singleThreshold && amount.gt(rule.singleThreshold));
+  const priorCumulative = Decimal.max(cumulative.minus(amount), 0);
+  const crossedThresholdThisPayment =
+    !isRent &&
+    thresholdMet &&
+    priorCumulative.gt(0) &&
+    priorCumulative.lte(rule.threshold) &&
+    !(rule.singleThreshold && priorCumulative.gt(rule.singleThreshold));
+  const taxableBase = crossedThresholdThisPayment ? cumulative : amount;
   const baseRate =
-    value.paymentType === 'contractor' && value.payeeType === 'other' ? rule.alternateRate! : rule.rate;
+    paymentType === 'contractor' && value.payeeType === 'other' ? rule.alternateRate! : rule.rate;
   const rate = value.panStatus === 'not-available' ? Decimal.max(baseRate, 20) : baseRate;
-  const tds = thresholdMet ? amount.times(rate).div(100) : new Decimal(0);
+  const tds = thresholdMet ? taxableBase.times(rate).div(100) : new Decimal(0);
   const section = isNewAct
-    ? 'Section 393 table reference under the Income Tax Act, 2025'
-    : value.paymentType === 'contractor'
+    ? 'Section 393(1) table reference (Income Tax Act, 2025)'
+    : paymentType === 'contractor'
       ? 'Section 194C'
-      : value.paymentType === 'professional'
-        ? 'Section 194J'
-        : value.paymentType === 'commission'
-          ? 'Section 194H'
-          : value.paymentType === 'rent-building'
-            ? 'Section 194-I'
+      : paymentType === 'professional'
+        ? 'Section 194J(b)'
+        : paymentType === 'professional-fts'
+          ? 'Section 194J(a)'
+          : paymentType === 'commission'
+            ? 'Section 194H'
             : 'Section 194-I';
   return result(
     'tds',
@@ -1241,13 +1407,24 @@ function calculateTds(value: TaxCalculatorInput) {
     [
       moneyMetric('Current payment or credit', amount),
       moneyMetric('Cumulative amount', cumulative),
-      moneyMetric('Annual threshold used', rule.threshold),
+      moneyMetric(isRent ? 'Monthly threshold (eff. 1 Apr 2025)' : 'Annual threshold used', rule.threshold),
       ...(rule.singleThreshold ? [moneyMetric('Single-payment threshold', rule.singleThreshold)] : []),
+      ...(crossedThresholdThisPayment ? [moneyMetric('Catch-up TDS base', taxableBase)] : []),
       percentMetric('Applicable rate', rate),
       { label: 'Act / section reference', value: `${policy.act} · ${section}`, format: 'text' },
     ],
     [
-      'Rates and thresholds are limited to the listed domestic categories. The tool does not create a TDS return, challan, certificate or PAN validation.',
+      'Rates and thresholds are limited to listed domestic categories. Verify lower/nil deduction certificates, PAN validity and challan/return rules.',
+      ...(isRent
+        ? [
+            'Rent threshold updated to ₹50,000/month from 1 April 2025 (non-audit individual/HUF rent may fall under 2% 194-IB / Sec 393 equivalent).',
+          ]
+        : []),
+      ...(crossedThresholdThisPayment
+        ? [
+            'Earlier untaxed amounts pushed the payee over the annual threshold; TDS is illustrated on the cumulative aggregate (verify if TDS was already deducted earlier).',
+          ]
+        : []),
       ...(value.panStatus === 'not-available'
         ? ['The 20% higher-rate rule is an estimate; verify exceptions and documentation.']
         : []),
@@ -1256,8 +1433,13 @@ function calculateTds(value: TaxCalculatorInput) {
   );
 }
 
+function corporateSurchargeRate(amount: Decimal) {
+  return amount.lte(10000000) ? new Decimal(0) : amount.lte(100000000) ? new Decimal(7) : new Decimal(12);
+}
+
 function calculateCorporateTax(value: TaxCalculatorInput) {
-  const policy = CORPORATE_POLICY;
+  const isNewAct = value.taxPeriod === 'ty-2026-27';
+  const policy = isNewAct ? CORPORATE_TY_POLICY : CORPORATE_POLICY;
   const income = parseDecimal(value.taxableIncome ?? '0');
   const bookProfit = parseDecimal(value.bookProfit ?? '0');
   const rate =
@@ -1268,39 +1450,53 @@ function calculateCorporateTax(value: TaxCalculatorInput) {
         : value.regime === '115baa'
           ? new Decimal(22)
           : new Decimal(value.regime === '115bab-business' ? 15 : 22);
+  const specialRegime = value.regime === '115baa' || Boolean(value.regime?.startsWith('115bab'));
   const base = income.times(rate).div(100);
-  const surchargePercent = income.lte(10000000)
-    ? new Decimal(0)
-    : income.lte(100000000)
-      ? new Decimal(7)
-      : new Decimal(12);
+  const surchargePercent = specialRegime ? new Decimal(10) : corporateSurchargeRate(income);
   const surcharge = base.times(surchargePercent).div(100);
   const cess = base.plus(surcharge).times(4).div(100);
   const normalTax = base.plus(surcharge).plus(cess);
-  const specialRegime = value.regime === '115baa' || value.regime?.startsWith('115bab');
-  const mat = specialRegime ? new Decimal(0) : bookProfit.times(15).div(100);
-  const tax = Decimal.max(normalTax, mat.plus(mat.times(surchargePercent).div(100)).times(1.04));
+  const matRate = isNewAct ? new Decimal(14) : new Decimal(15);
+  const matBase = specialRegime ? new Decimal(0) : bookProfit.times(matRate).div(100);
+  const matSurchargePercent = specialRegime ? new Decimal(0) : corporateSurchargeRate(bookProfit);
+  const matSurcharge = matBase.times(matSurchargePercent).div(100);
+  const matCess = matBase.plus(matSurcharge).times(4).div(100);
+  const matTotal = specialRegime ? new Decimal(0) : matBase.plus(matSurcharge).plus(matCess);
+  const matApplies = !specialRegime && matTotal.gt(normalTax);
+  const tax = roundNearestTen(matApplies ? matTotal : normalTax);
   return result(
     'corporate-tax',
     policy,
     moneyMetric('Estimated corporate tax', tax),
-    'Scenario estimate using the selected domestic-company rate, surcharge, 4% cess and MAT comparison where applicable.',
+    matApplies
+      ? `MAT (${matRate}% on book profit + surcharge + 4% cess) exceeds normal tax and applies in this estimate.`
+      : 'Scenario estimate using the selected domestic-company rate, surcharge, 4% cess and MAT comparison where applicable.',
     [
+      {
+        label: 'Effective basis applied',
+        value: matApplies ? `MAT (${matRate}% on book profit)` : 'Normal corporate tax',
+        format: 'text',
+      },
       moneyMetric('Taxable income', income),
       percentMetric('Base tax rate', rate),
       moneyMetric('Base tax', base),
-      percentMetric('Surcharge rate', surchargePercent),
-      moneyMetric('Surcharge', surcharge),
-      moneyMetric('Health and education cess', cess),
-      moneyMetric('MAT comparison amount', mat),
+      percentMetric('Normal surcharge rate', surchargePercent),
+      moneyMetric('Normal surcharge', surcharge),
+      moneyMetric('Normal cess (4%)', cess),
+      moneyMetric('Normal tax total', normalTax),
+      ...(!specialRegime
+        ? [moneyMetric(`MAT total (${matRate}% + ${matSurchargePercent}% surcharge + 4% cess)`, matTotal)]
+        : []),
     ],
     [
-      'The tool does not determine eligibility for sections 115BAA/115BAB, turnover conditions, deductions, book-profit adjustments, marginal relief or filing position.',
+      'Does not validate eligibility for 115BAA/115BAB (Sec 200/201), turnover ≤ ₹400 Cr, surcharge marginal relief or book-profit adjustments.',
       ...(specialRegime
         ? [
-            'MAT is not applied for the selected 115BAA/115BAB scenario according to the cited company guidance.',
+            'Concessional 115BAA/115BAB regimes carry a flat 10% surcharge at all income levels and are exempt from MAT.',
           ]
-        : ['MAT comparison is illustrative and does not validate book-profit schedules.']),
+        : [
+            `MAT surcharge (${matSurchargePercent}%) is computed on book profit, not taxable income. MAT rate is ${matRate}% for ${policy.period}.`,
+          ]),
     ],
     tax.isZero() ? 'neutral' : 'negative',
   );
@@ -1309,47 +1505,55 @@ function calculateCorporateTax(value: TaxCalculatorInput) {
 function calculatePresumptiveTax(value: TaxCalculatorInput) {
   const policy = PRESUMPTIVE_POLICY;
   const scheme = value.scheme ?? '44ad';
-  const turnover = parseDecimal(value.turnover ?? '0');
-  const cashPercent = parseDecimal(value.cashReceiptPercent ?? '0');
-  const cashReceipts = turnover.times(cashPercent).div(100);
-  const digitalReceipts = turnover.minus(cashReceipts);
   let income = new Decimal(0);
   let detail = '';
+  let details: TaxMetric[] = [];
   if (scheme === '44ad') {
+    const turnover = parseDecimal(value.turnover ?? '0');
+    const cashPercent = parseDecimal(value.cashReceiptPercent ?? '0');
+    const cashReceipts = turnover.times(cashPercent).div(100);
+    const digitalReceipts = turnover.minus(cashReceipts);
     income = digitalReceipts.times(6).div(100).plus(cashReceipts.times(8).div(100));
     detail =
-      'Estimated presumptive income under section 44AD: 6% of eligible non-cash receipts and 8% of other receipts.';
+      'Estimated presumptive income under section 44AD (Sec 58 in 2025 Act): 6% of non-cash/digital receipts and 8% of cash receipts.';
+    details = [
+      moneyMetric('Gross receipts / turnover', turnover),
+      percentMetric('Cash receipt share', cashPercent),
+      moneyMetric('Non-cash / digital receipts (6%)', digitalReceipts),
+      moneyMetric('Cash receipts (8%)', cashReceipts),
+    ];
   } else if (scheme === '44ada') {
+    const turnover = parseDecimal(value.turnover ?? '0');
+    const cashPercent = parseDecimal(value.cashReceiptPercent ?? '0');
     income = turnover.times(50).div(100);
-    detail = 'Estimated presumptive income under section 44ADA at 50% of gross receipts.';
+    detail =
+      'Estimated presumptive income under section 44ADA (Sec 58 in 2025 Act) at 50% of gross receipts.';
+    details = [
+      moneyMetric('Gross receipts', turnover),
+      percentMetric('Cash receipt share', cashPercent),
+      percentMetric('Presumed profit rate', new Decimal(50)),
+    ];
   } else {
     const vehicles = parseDecimal(value.vehicleCount ?? '0');
     const months = parseDecimal(value.vehicleMonths ?? '0');
     income = vehicles.times(months).times(7500);
     detail =
-      'Estimated presumptive income under section 44AE at ₹7,500 per vehicle-month for the supported non-heavy-vehicle case.';
+      'Estimated presumptive income under section 44AE (Sec 58 in 2025 Act) at ₹7,500 per vehicle-month for non-heavy goods carriages.';
+    details = [
+      { label: 'Goods carriages', value: vehicles.toFixed(0), format: 'number' },
+      { label: 'Vehicle-months per carriage', value: months.toFixed(0), format: 'number' },
+      moneyMetric('Monthly rate per vehicle', new Decimal(7500)),
+    ];
   }
-  const warnings = [
-    'This is an eligibility-screened estimate, not a return or audit result. Confirm activity, entity, receipt mode, books and thresholds with a tax professional.',
-  ];
-  if (scheme === '44ad' && (value.entityType === 'company' || value.activity !== 'business'))
-    warnings.push(
-      'The selected entity/activity combination is outside the supported 44AD path; review the validation message before relying on this output.',
-    );
-  if (scheme === '44ada' && value.activity !== 'specified-profession')
-    warnings.push('44ADA applies only to specified professions in the supported scope.');
   return result(
     'presumptive-tax',
     policy,
     moneyMetric('Estimated presumptive income', income),
     detail,
+    details,
     [
-      moneyMetric('Gross receipts / turnover', turnover),
-      percentMetric('Cash receipts', cashPercent),
-      moneyMetric('Non-cash receipts', digitalReceipts),
-      moneyMetric('Cash receipts', cashReceipts),
+      'This is an eligibility-screened estimate, not a return or audit result. Confirm activity, entity, prescribed digital receipt modes and actual profit (taxpayers must declare actual profit if higher).',
     ],
-    warnings,
     income.isZero() ? 'neutral' : 'positive',
   );
 }
@@ -1374,21 +1578,32 @@ function calculateCtc(value: TaxCalculatorInput) {
     (total, field) => total.plus(parseDecimal(value[field] ?? '0')),
     new Decimal(0),
   );
+  const basicDa = parseDecimal(value.basicAnnual ?? '0').plus(
+    parseDecimal(value.dearnessAllowanceAnnual ?? '0'),
+  );
+  const warnings = [
+    'Employer benefits, bonus, gratuity provision and contribution policies vary. This does not determine tax, payroll compliance or employment rights.',
+  ];
+  if (annual.gt(0) && basicDa.div(annual).lt(0.5)) {
+    warnings.push(
+      'Basic + DA is below 50% of total CTC; check Labour Codes wage-definition rules with payroll/HR.',
+    );
+  }
   return result(
     'ctc',
     PAYROLL_POLICY,
     moneyMetric('Annual CTC', annual),
-    'Configurable employer-cost view. Components are employer policy inputs, not a universal legal salary structure.',
+    'Configurable employer-cost view. All entered components reconcile directly to Annual CTC.',
     [
       moneyMetric('Monthly CTC', annual.div(12)),
       moneyMetric('Annual fixed earnings', fixed),
-      moneyMetric('Annual variable pay', parseDecimal(value.bonusAnnual ?? '0')),
-      moneyMetric('Employer statutory contributions', parseDecimal(value.employerPfAnnual ?? '0')),
+      moneyMetric('Annual variable pay / bonus', parseDecimal(value.bonusAnnual ?? '0')),
+      moneyMetric('Employer PF contribution', parseDecimal(value.employerPfAnnual ?? '0')),
       moneyMetric('Gratuity provision', parseDecimal(value.gratuityProvisionAnnual ?? '0')),
+      moneyMetric('Employer insurance & benefits', parseDecimal(value.insuranceAnnual ?? '0')),
+      moneyMetric('Other employer benefits', parseDecimal(value.otherBenefitsAnnual ?? '0')),
     ],
-    [
-      'Employer benefits, bonus, gratuity provision and contribution policies vary. This does not determine tax, payroll compliance or employment rights.',
-    ],
+    warnings,
     'positive',
   );
 }
@@ -1397,12 +1612,14 @@ function calculateInHandSalary(value: TaxCalculatorInput) {
   const gross = parseDecimal(value.grossAnnualEarnings ?? '0');
   const exemptions = parseDecimal(value.annualExemptions ?? '0');
   const deductions = parseDecimal(value.annualDeductions ?? '0');
+  const standardDeduction = value.taxRegime === 'old' ? new Decimal('50000') : new Decimal('75000');
+  const salaryAfterStdAndExemptions = Decimal.max(gross.minus(standardDeduction).minus(exemptions), 0);
   const taxEstimate = calculateIndividualTax({
     taxPeriod: value.taxPeriod,
     taxRegime: value.taxRegime,
     residentialStatus: 'resident',
     ageCategory: 'below-60',
-    salaryIncome: gross.minus(exemptions).toFixed(2),
+    salaryIncome: salaryAfterStdAndExemptions.toFixed(2),
     housePropertyIncome: '0',
     otherIncome: '0',
     deductions: deductions.toFixed(2),
@@ -1416,43 +1633,61 @@ function calculateInHandSalary(value: TaxCalculatorInput) {
     .minus(professionalTax)
     .minus(otherDeductions)
     .minus(taxEstimate.grossTax);
+  const warnings = [
+    `Applies the salaried standard deduction of ₹${standardDeduction.eq('75000') ? '75,000' : '50,000'} (${value.taxRegime === 'old' ? 'old' : 'new'} regime) assuming resident individual below 60.`,
+    'State professional tax is user-entered (e.g. Maharashtra is ₹2,500/year with ₹300 in February).',
+  ];
+  if (annualTakeHome.isNegative()) {
+    warnings.push('Declared deductions and estimated TDS exceed gross annual earnings.');
+  }
   return result(
     'in-hand-salary',
     taxEstimate.policy,
     moneyMetric('Estimated annual in-hand salary', annualTakeHome),
-    'Estimated take-home after declared PF, professional tax, other deductions and an ordinary-income TDS estimate.',
+    'Estimated take-home after standard deduction, declared PF, professional tax, other deductions and estimated TDS.',
     [
       moneyMetric('Monthly in-hand estimate', annualTakeHome.div(12)),
       moneyMetric('Gross annual earnings', gross),
+      moneyMetric('Standard deduction applied', standardDeduction),
       moneyMetric('Estimated TDS', taxEstimate.grossTax),
       moneyMetric('Employee PF', pf),
       moneyMetric('Professional tax', professionalTax),
       moneyMetric('Other deductions', otherDeductions),
     ],
-    [
-      'State professional tax is user-entered. Bonus timing, payroll calendars, surcharge relief, exemptions and employer-specific deductions can change take-home pay.',
-    ],
+    warnings,
     annualTakeHome.gte(0) ? 'positive' : 'negative',
   );
 }
 
 function calculatePf(value: TaxCalculatorInput) {
   const wage = parseDecimal(value.monthlyBasicDa ?? '0');
-  const ceiling = parseDecimal(value.wageCeiling ?? '15000');
+  const effectivePolicyDate = value.policyDate ?? '2026-08-09';
+  const defaultCeiling = effectivePolicyDate >= '2026-09-17' ? '25000' : '15000';
+  const ceiling = parseDecimal(value.wageCeiling || defaultCeiling);
   const higher = value.higherWageOption === 'yes';
   const membership = value.membership === 'member';
   const epfWage = membership ? (higher ? wage : Decimal.min(wage, ceiling)) : new Decimal(0);
-  const employeeRate = parseDecimal(value.employeeRate ?? '12');
-  const employerRate = parseDecimal(value.employerRate ?? '12');
-  const epsRate = parseDecimal(value.epsRate ?? '8.33');
-  const edliRate = parseDecimal(value.edliRate ?? '0.5');
+  const cappedWage = membership ? Decimal.min(epfWage, ceiling) : new Decimal(0);
+  const employeeRate = parseDecimal(value.employeeRate || '12');
+  const employerRate = parseDecimal(value.employerRate || '12');
+  const epsRate = parseDecimal(value.epsRate || '8.33');
+  const edliRate = parseDecimal(value.edliRate || '0.5');
   const employee = epfWage.times(employeeRate).div(100);
   const employerTotal = epfWage.times(employerRate).div(100);
-  const epsWage = value.epsEligible === 'yes' ? Decimal.min(epfWage, ceiling) : new Decimal(0);
+  const epsWage = value.epsEligible === 'yes' ? cappedWage : new Decimal(0);
   const eps = epsWage.times(epsRate).div(100);
   const employerEpf = Decimal.max(employerTotal.minus(eps), 0);
-  const edli = epfWage.times(edliRate).div(100);
-  const admin = parseDecimal(value.adminCharge ?? '0');
+  const edli = cappedWage.times(edliRate).div(100);
+  const admin = membership ? parseDecimal(value.adminCharge || '0') : new Decimal(0);
+  const warnings = [
+    'EDLI is capped at the statutory wage ceiling even when contributing on higher wages.',
+    'EPFO ECR filings round individual shares to the nearest rupee; check payroll records for establishment minimums.',
+  ];
+  if (effectivePolicyDate >= '2026-09-17' && ceiling.lt('25000')) {
+    warnings.push(
+      'Note: Notification S.O. 5109(E) raised the statutory EPF/EPS/EDLI wage ceiling from ₹15,000 to ₹25,000/month effective 17 September 2026.',
+    );
+  }
   return result(
     'pf',
     PAYROLL_POLICY,
@@ -1463,12 +1698,10 @@ function calculatePf(value: TaxCalculatorInput) {
       moneyMetric('Employer total PF', employerTotal),
       moneyMetric('Employer EPF share', employerEpf),
       moneyMetric('EPS share', eps),
-      moneyMetric('EDLI estimate', edli),
-      moneyMetric('Administration charge entered', admin),
+      moneyMetric('EDLI estimate (capped at ceiling)', edli),
+      ...(membership ? [moneyMetric('Employer admin charge entered', admin)] : []),
     ],
-    [
-      'EPFO membership, higher-wage options, EPS eligibility, rounding and establishment-level minimum administrative charges require record-level confirmation.',
-    ],
+    warnings,
     'neutral',
   );
 }
@@ -1482,25 +1715,41 @@ function calculateGratuity(value: TaxCalculatorInput) {
   const deathOrDisablement = value.event === 'death' || value.event === 'disablement';
   const serviceMonths = years.times(12).plus(months);
   const qualifyingYears = fixedTerm ? serviceMonths.div(12) : years.plus(months.gt(6) ? 1 : 0);
-  const eligible = fixedTerm ? serviceMonths.gte(12) : deathOrDisablement || qualifyingYears.gte(5);
+  const eligible = deathOrDisablement || (fixedTerm ? serviceMonths.gte(12) : years.gte(5));
   const gross = eligible ? wages.times(15).div(26).times(qualifyingYears) : new Decimal(0);
   const payable = Decimal.min(gross, cap);
+  const warnings = [
+    'Verify wage components, continuous service, better contractual benefits and the current statutory cap (₹20,00,000) before relying on this result.',
+  ];
+  if (!eligible) {
+    warnings.unshift(
+      fixedTerm
+        ? 'Fixed-term gratuity requires at least 12 months of continuous service (except death or disablement).'
+        : 'Regular gratuity generally requires 5 years of continuous service (exceptions apply for death, disablement, or 240 working days in the 5th year u/s 2A).',
+    );
+  } else if (!fixedTerm && !deathOrDisablement && years.eq(4) && months.gt(6)) {
+    warnings.push(
+      'Service is under 5 full years; confirm whether 240 working days in the 5th year qualify under continuous-service rules.',
+    );
+  }
   return result(
     'gratuity',
     PAYROLL_POLICY,
     moneyMetric('Estimated gratuity', payable),
     eligible
-      ? 'Estimated gratuity using 15 days of last-drawn wages for each qualifying year or pro-rata fixed-term service.'
+      ? 'Estimated gratuity using 15 days of last-drawn wages per qualifying year (15/26 method) or pro-rata fixed-term service.'
       : 'The selected event and service period do not meet the supported qualifying-service gate.',
     [
       moneyMetric('Last-drawn wages', wages),
-      moneyMetric('Qualifying service years', qualifyingYears),
+      {
+        label: 'Qualifying service (years)',
+        value: `${qualifyingYears.toDecimalPlaces(2).toString()} years`,
+        format: 'text',
+      },
       moneyMetric('Gross formula amount', gross),
       moneyMetric('Applicable cap', cap),
     ],
-    [
-      'Verify wage components, continuous service, employment terms, better contractual benefits and the current statutory cap before relying on this result.',
-    ],
+    warnings,
     eligible ? 'positive' : 'neutral',
   );
 }

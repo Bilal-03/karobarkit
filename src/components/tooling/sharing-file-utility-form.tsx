@@ -335,22 +335,28 @@ function QrPayloadForm({ kind, tool }: { kind: 'whatsapp-link' | 'vcard' | 'wifi
                   id="security"
                   label="Security"
                   value={String(values.security ?? 'WPA')}
-                  onChange={(event) => update('security', event.target.value)}
+                  onChange={(event) => {
+                    const nextSecurity = event.target.value;
+                    update('security', nextSecurity);
+                    if (nextSecurity === 'nopass') update('password', '');
+                  }}
                   error={getFieldError(errors, 'security')}
                 >
                   <option value="WPA">WPA / WPA2 / WPA3</option>
                   <option value="WEP">WEP</option>
                   <option value="nopass">Open network</option>
                 </SelectField>
-                <InputField
-                  id="password"
-                  label="Password"
-                  type="password"
-                  autoComplete="off"
-                  value={String(values.password ?? '')}
-                  onChange={(event) => update('password', event.target.value)}
-                  error={getFieldError(errors, 'password')}
-                />
+                {values.security !== 'nopass' ? (
+                  <InputField
+                    id="password"
+                    label="Password"
+                    type="password"
+                    autoComplete="off"
+                    value={String(values.password ?? '')}
+                    onChange={(event) => update('password', event.target.value)}
+                    error={getFieldError(errors, 'password')}
+                  />
+                ) : null}
                 <CheckboxField
                   id="hidden"
                   label="This is a hidden network"
@@ -388,8 +394,14 @@ function QrPayloadForm({ kind, tool }: { kind: 'whatsapp-link' | 'vcard' | 'wifi
               <QrPreview state={qrImage} size={512} alt={`QR preview for ${tool.id}`} />
               <ResultPanel
                 label="Encoded payload"
-                value={result.payload}
-                detail="Review the destination before sharing."
+                value={
+                  kind === 'wifi' ? result.payload.replace(/;P:([^;]*);/u, ';P:••••••••;') : result.payload
+                }
+                detail={
+                  kind === 'wifi'
+                    ? 'Password is masked in the preview. Copy or download includes the real QR payload.'
+                    : 'Review the destination before sharing.'
+                }
                 size="compact"
               />
             </div>
@@ -870,13 +882,24 @@ function PhotoForm({ tool }: { tool: ToolProps }) {
           <InputField
             id="quality"
             label="Image quality (%)"
-            value={values.quality === '' ? '' : String(Math.round(Number(values.quality) * 100))}
-            onChange={(event) =>
-              setValues((current) => ({
-                ...current,
-                quality: event.target.value === '' ? '' : String(Number(event.target.value) / 100),
-              }))
+            value={
+              values.quality === '' || Number.isNaN(Number(values.quality))
+                ? values.quality === 'NaN'
+                  ? ''
+                  : values.quality
+                : String(Math.round(Number(values.quality) * 100))
             }
+            onChange={(event) => {
+              const raw = event.target.value.trim();
+              if (raw === '') {
+                setValues((current) => ({ ...current, quality: '' }));
+                return;
+              }
+              const numeric = Number(raw);
+              if (Number.isFinite(numeric)) {
+                setValues((current) => ({ ...current, quality: String(numeric / 100) }));
+              }
+            }}
             inputMode="decimal"
           />
           <SelectField

@@ -135,7 +135,7 @@ export function calculateGst(input: GstCalculationInput): GstCalculationResult {
   };
 
   if (result.roundingOccurred) {
-    result.roundingAdjustment = decimalToString(rawGstAmount.minus(gstAmount));
+    result.roundingAdjustment = decimalToString(gstAmount.minus(rawGstAmount));
   }
 
   if (input.supplyType === 'intra-state') {

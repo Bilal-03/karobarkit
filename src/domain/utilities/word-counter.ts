@@ -47,6 +47,6 @@ export function calculateWordCounter(input: WordCounterInput): WordCounterResult
     characters: Array.from(text).length,
     charactersWithoutSpaces: Array.from(text.replace(/\s/gu, '')).length,
     lines: text === '' ? 0 : text.split(/\r\n|\r|\n/u).length,
-    paragraphs: text.trim() === '' ? 0 : text.trim().split(/\n\s*\n/u).length,
+    paragraphs: text.trim() === '' ? 0 : text.trim().split(/(?:\r\n|\r|\n)\s*(?:\r\n|\r|\n)/u).length,
   };
 }

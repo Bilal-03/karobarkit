@@ -16,7 +16,7 @@ export async function fetchEcbReferenceQuote(
     };
   }
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10_000);
+  const timeout = setTimeout(() => controller.abort(), 14_000);
   try {
     const response = await fetch(
       `/api/fx-rate?from=${encodeURIComponent(fromCurrency)}&to=${encodeURIComponent(toCurrency)}`,

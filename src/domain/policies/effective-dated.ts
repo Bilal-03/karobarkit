@@ -63,3 +63,12 @@ export function daysBetweenIsoDates(left: string, right: string) {
   const milliseconds = new Date(`${right}T00:00:00Z`).getTime() - new Date(`${left}T00:00:00Z`).getTime();
   return Math.floor(milliseconds / 86_400_000);
 }
+
+export function currentIndiaIsoDate(now = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
+}

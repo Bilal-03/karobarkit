@@ -8,7 +8,7 @@ import { CalculationInputError, type FieldError, type ValidationResult } from '.
 
 export const fuelDistanceUnits = ['km', 'mi'] as const;
 export type FuelDistanceUnit = (typeof fuelDistanceUnits)[number];
-export const fuelMileageUnits = ['km-per-litre', 'miles-per-gallon'] as const;
+export const fuelMileageUnits = ['km-per-litre', 'miles-per-gallon', 'miles-per-gallon-uk'] as const;
 export type FuelMileageUnit = (typeof fuelMileageUnits)[number];
 
 export const fuelInputSchema = z.object({
@@ -88,7 +88,11 @@ export function calculateFuelExpense(input: FuelInput): FuelResult {
   const distanceKm = validation.data.distanceUnit === 'mi' ? distance.times('1.609344') : distance;
   const mileage = parseDecimal(validation.data.mileage);
   const mileageKmPerLitre =
-    validation.data.mileageUnit === 'miles-per-gallon' ? mileage.times('0.4251437075') : mileage;
+    validation.data.mileageUnit === 'miles-per-gallon'
+      ? mileage.times('0.4251437074')
+      : validation.data.mileageUnit === 'miles-per-gallon-uk'
+        ? mileage.times('0.3540061899')
+        : mileage;
   const trips = parseDecimal(validation.data.trips);
   const litres = distanceKm.div(mileageKmPerLitre).times(trips);
   const price = parseDecimal(validation.data.fuelPricePerLitre);

@@ -119,7 +119,7 @@ function ResultView({ kind, result }: { kind: RegulatedUtilityKind; result: Regu
       <ResultPanel
         label="Reference due date"
         value={formatIndianDate(gst.referenceDueDate)}
-        detail={`${gst.returnType.toUpperCase()} · ${gst.taxpayerType} · ${gst.period}`}
+        detail={`${gst.returnType.toUpperCase()} · ${gst.taxpayerType === 'qrmp-quarterly' ? 'QRMP quarterly' : 'Regular monthly'} · ${gst.period}`}
       >
         <p className="field__help">
           Dataset {gst.datasetVersion}. {gst.notice}
@@ -133,7 +133,7 @@ function ResultView({ kind, result }: { kind: RegulatedUtilityKind; result: Regu
       <ResultPanel
         label="Illustrative depreciation"
         value={formatIndianCurrency(depreciation.annualDepreciation)}
-        detail={`${depreciation.mode === 'companies-act' ? 'Companies Act / SLM' : 'Income Tax / WDV'}`}
+        detail={`${depreciation.mode === 'companies-act' ? 'Companies Act' : 'Income Tax'} / ${depreciation.method.toUpperCase()}`}
       >
         <dl className="result-breakdown">
           <div>
@@ -155,7 +155,7 @@ function ResultView({ kind, result }: { kind: RegulatedUtilityKind; result: Regu
       <ResultPanel
         label="Monthly professional-tax reference"
         value={formatIndianCurrency(professionalTax.monthlyTax)}
-        detail={`Monthly salary basis ${formatIndianCurrency(professionalTax.monthlySalary)} · ${professionalTax.datasetVersion}`}
+        detail={`Monthly salary basis ${formatIndianCurrency(professionalTax.monthlySalary)} · Maharashtra reference (FY 2026–27)`}
       >
         <dl className="result-breakdown">
           <div>
@@ -164,7 +164,11 @@ function ResultView({ kind, result }: { kind: RegulatedUtilityKind; result: Regu
           </div>
           <div>
             <dt>Salary definition</dt>
-            <dd>{professionalTax.salaryDefinition}</dd>
+            <dd>
+              {professionalTax.salaryDefinition === 'gross-monthly'
+                ? 'Gross monthly salary'
+                : 'Taxable salary (note: MH PT uses gross)'}
+            </dd>
           </div>
         </dl>
         <p className="field__help">{professionalTax.notice}</p>
@@ -178,7 +182,7 @@ function ResultView({ kind, result }: { kind: RegulatedUtilityKind; result: Regu
         label="Estimated interest"
         value={formatIndianCurrency(msme.estimatedInterest)}
         tone={msme.eligible ? 'positive' : 'neutral'}
-        detail={`${msme.eligibilityStatus} · due ${formatIndianDate(msme.dueDate)}`}
+        detail={`${msme.eligibilityStatus === 'eligible-reference' ? 'Eligible (Micro/Small)' : msme.eligibilityStatus === 'needs-review' ? 'Needs eligibility review' : 'Not eligible (reference)'} · due ${formatIndianDate(msme.dueDate)}`}
       >
         <dl className="result-breakdown">
           <div>
@@ -707,6 +711,9 @@ export function RegulatedUtilityForm({ kind, tool }: RegulatedUtilityFormProps) 
       const next = { ...current, [field]: value };
       if (kind === 'depreciation' && field === 'mode')
         next.method = value === 'companies-act' ? 'slm' : 'wdv';
+      if (kind === 'currency-converter' && (field === 'fromCurrency' || field === 'toCurrency')) {
+        next.manualRate = '';
+      }
       return next;
     });
     if (field === 'fromCurrency' || field === 'toCurrency') setQuote(undefined);
@@ -753,7 +760,13 @@ export function RegulatedUtilityForm({ kind, tool }: RegulatedUtilityFormProps) 
         </div>
         <form onSubmit={submit} noValidate data-interactive={isInteractive ? 'true' : 'false'}>
           <ErrorSummary ref={errorSummaryRef} errors={errors} />
-          <ExampleButton onClick={() => setValues({ ...initialValues })} />
+          <ExampleButton
+            onClick={() => {
+              setValues({ ...initialValues });
+              setQuote(undefined);
+              setQuoteError(null);
+            }}
+          />
           <FormFields kind={kind} values={values} errors={errors} update={update} />
           {isCurrency ? (
             <div className="button-row">
@@ -768,10 +781,12 @@ export function RegulatedUtilityForm({ kind, tool }: RegulatedUtilityFormProps) 
           ) : null}
           {quoteError ? (
             <StateBlock title="Reference quote unavailable" tone="error">
-              {`${quoteError} You can still enter a manual rate below.`}
+              {`${quoteError} You can still enter a manual rate above.`}
             </StateBlock>
           ) : null}
-          <Button type="submit">{isCurrency ? 'Convert' : 'Calculate'}</Button>
+          <Button type="submit" fullWidth>
+            {isCurrency ? 'Convert' : 'Calculate'}
+          </Button>
         </form>
       </section>
       <section

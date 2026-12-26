@@ -449,7 +449,7 @@ export interface XirrSolverOptions {
   maxBisectionIterations?: number;
 }
 
-function parseCashFlows(raw: string): ParsedCashFlow[] {
+export function parseCashFlows(raw: string): ParsedCashFlow[] {
   const lines = raw
     .split(/\r?\n/u)
     .map((line) => line.trim())
@@ -492,6 +492,14 @@ function parseCashFlows(raw: string): ParsedCashFlow[] {
 
   parsed.sort((left, right) => left.dateMs - right.dateMs);
   const firstDate = parsed[0]?.dateMs ?? 0;
+  const lastDate = parsed.at(-1)?.dateMs ?? 0;
+  if (lastDate === firstDate) {
+    throw new CalculationInputError(
+      'cashFlows',
+      'zero_date_span',
+      'Include cash flows on at least two different dates to compute an annualized XIRR.',
+    );
+  }
   const positive = parsed.some((flow) => flow.amount.gt(0));
   const negative = parsed.some((flow) => flow.amount.lt(0));
   if (!positive || !negative) {
@@ -626,9 +634,36 @@ function xnpvDerivative(rate: Decimal, flows: ParsedCashFlow[]) {
 }
 
 export function solveXirr(flows: ParsedCashFlow[], guessPercent: Decimal, options: XirrSolverOptions = {}) {
-  const maxNewtonIterations = options.maxNewtonIterations ?? 20;
+  const maxNewtonIterations = options.maxNewtonIterations ?? 25;
   const maxBisectionIterations = options.maxBisectionIterations ?? 220;
   const lowerLimit = new Decimal('-0.999999999');
+  const flowScale = flows.reduce((sum, flow) => sum.plus(flow.amount.abs()), new Decimal(0));
+  const valueTolerance = Decimal.max(new Decimal('0.0000000001'), flowScale.times('0.0000000001'));
+
+  const tryNewtonFrom = (start: Decimal) => {
+    if (start.lte(lowerLimit) || start.gt(MAX_XIRR_RATE)) return null;
+    let candidate = start;
+    for (let attempt = 0; attempt < maxNewtonIterations; attempt += 1) {
+      const value = xnpv(candidate, flows);
+      if (value.abs().lte(valueTolerance)) return candidate;
+      const derivative = xnpvDerivative(candidate, flows);
+      if (derivative.isZero()) return null;
+      const next = candidate.minus(value.div(derivative));
+      if (!next.isFinite() || next.lte(lowerLimit) || next.gt(MAX_XIRR_RATE)) return null;
+      if (next.minus(candidate).abs().lt('0.000000000001')) {
+        return xnpv(next, flows).abs().lte(valueTolerance) ? next : null;
+      }
+      candidate = next;
+    }
+    return xnpv(candidate, flows).abs().lte(valueTolerance) ? candidate : null;
+  };
+
+  // Try guarded Newton from the user guess first so multi-sign-change cash flows with real roots succeed.
+  if (maxNewtonIterations > 0) {
+    const guessRoot = tryNewtonFrom(guessPercent.div(100));
+    if (guessRoot !== null) return guessRoot;
+  }
+
   let lower = lowerLimit;
   let upper = new Decimal(1);
   let lowerValue = xnpv(lower, flows);
@@ -641,21 +676,67 @@ export function solveXirr(flows: ParsedCashFlow[], guessPercent: Decimal, option
     if (upper.eq(MAX_XIRR_RATE)) break;
   }
 
-  if (lowerValue.isZero()) return lower;
-  if (upperValue.isZero()) return upper;
+  if (lowerValue.abs().lte(valueTolerance)) return lower;
+  if (upperValue.abs().lte(valueTolerance)) return upper;
+
   if (lowerValue.times(upperValue).gt(0)) {
-    throw new CalculationInputError(
-      'cashFlows',
-      'no_solution',
-      'These cash flows do not produce a solvable XIRR within the supported rate range.',
-    );
+    // Scan sub-intervals for multiple-sign-change cash flows where both endpoints share the same sign.
+    const grid = [
+      '-0.99',
+      '-0.9',
+      '-0.75',
+      '-0.5',
+      '-0.25',
+      '-0.1',
+      '0',
+      '0.05',
+      '0.1',
+      '0.15',
+      '0.2',
+      '0.3',
+      '0.5',
+      '0.75',
+      '1',
+      '1.5',
+      '2',
+      '3',
+      '5',
+      '10',
+      '25',
+      '50',
+      '100',
+    ];
+    let foundBracket = false;
+    for (let index = 0; index < grid.length - 1; index += 1) {
+      const left = new Decimal(grid[index]!);
+      const right = new Decimal(grid[index + 1]!);
+      const leftVal = xnpv(left, flows);
+      const rightVal = xnpv(right, flows);
+      if (leftVal.abs().lte(valueTolerance)) return left;
+      if (rightVal.abs().lte(valueTolerance)) return right;
+      if (leftVal.times(rightVal).lt(0)) {
+        lower = left;
+        upper = right;
+        lowerValue = leftVal;
+        upperValue = rightVal;
+        foundBracket = true;
+        break;
+      }
+    }
+    if (!foundBracket) {
+      throw new CalculationInputError(
+        'cashFlows',
+        'no_solution',
+        'These cash flows do not produce a solvable XIRR within the supported rate range.',
+      );
+    }
   }
 
   let candidate = guessPercent.div(100);
   if (candidate.lte(lower) || candidate.gte(upper)) candidate = lower.plus(upper).div(2);
   for (let attempt = 0; attempt < maxNewtonIterations; attempt += 1) {
     const value = xnpv(candidate, flows);
-    if (value.abs().lt('0.0000000001')) return candidate;
+    if (value.abs().lte(valueTolerance)) return candidate;
     const derivative = xnpvDerivative(candidate, flows);
     if (derivative.isZero()) break;
     const next = candidate.minus(value.div(derivative));
@@ -667,7 +748,7 @@ export function solveXirr(flows: ParsedCashFlow[], guessPercent: Decimal, option
   for (let iteration = 0; iteration < maxBisectionIterations; iteration += 1) {
     const midpoint = lower.plus(upper).div(2);
     const midpointValue = xnpv(midpoint, flows);
-    if (midpointValue.abs().lt('0.0000000001') || upper.minus(lower).lt('0.0000000001')) {
+    if (midpointValue.abs().lte(valueTolerance) || upper.minus(lower).lt('0.0000000001')) {
       return midpoint;
     }
     if (lowerValue.times(midpointValue).lte(0)) {
@@ -983,15 +1064,19 @@ export function calculateFinance(
     const totalCost = principal.plus(scheduleResult.totalInterest).plus(processingFee);
     return makeResult(
       kind,
-      metric('Monthly EMI', scheduleResult.payment, 'currency'),
+      metric(
+        resetDetails.length > 0 ? 'Initial monthly EMI (before reset)' : 'Monthly EMI',
+        scheduleResult.payment,
+        'currency',
+      ),
       'neutral',
       resetDetails.length > 0
-        ? 'A fixed-rate amortization followed by the user-entered rate-reset scenario. The remaining tenure is kept unchanged.'
-        : 'A fixed-rate amortization using the annual rate, tenure and principal you entered.',
+        ? 'A fixed-rate amortization followed by the user-entered rate-reset scenario. Remaining tenure stays unchanged. Lender processing fees may attract 18% GST separately.'
+        : 'A fixed-rate amortization using the annual rate, tenure and principal entered. Lender processing fees may attract 18% GST separately.',
       [
         metric('Loan amount', principal, 'currency'),
         metric('Annual interest rate', annualRate, 'percentage'),
-        metric('Tenure', tenure.toString(), 'number'),
+        metric('Tenure (months)', tenure.toString(), 'number'),
         metric('Total interest', scheduleResult.totalInterest, 'currency'),
         metric('Processing fee', processingFee, 'currency'),
         metric('Total cost', totalCost, 'currency'),
@@ -1013,15 +1098,17 @@ export function calculateFinance(
       .times(values.contributionTiming === 'beginning' ? new Decimal(1).plus(monthlyReturn) : 1);
     const invested = contribution.times(months);
     const gain = futureValue.minus(invested);
+    const effectiveAnnualReturn = new Decimal(1).plus(monthlyReturn).pow(12).minus(1).times(100);
     return makeResult(
       kind,
       metric('Illustrated future value', futureValue, 'currency'),
       gain.gt(0) ? 'positive' : gain.lt(0) ? 'negative' : 'neutral',
-      'An illustration using a user-entered expected return. Actual returns, taxes and inflation can differ; this is not a guarantee.',
+      `Uses nominal monthly rate = annual ÷ 12 (${monthlyReturn.times(100).toFixed(2)}%/mo, effective annual ${effectiveAnnualReturn.toFixed(2)}%). Actual returns, taxes and inflation can differ.`,
       [
         metric('Monthly contribution', contribution, 'currency'),
-        metric('Expected annual return', annualReturn, 'percentage'),
-        metric('Investment period', months.toString(), 'number'),
+        metric('Expected annual return (nominal)', annualReturn, 'percentage'),
+        metric('Effective annual return (monthly comp.)', effectiveAnnualReturn, 'percentage'),
+        metric('Investment period (months)', months.toString(), 'number'),
         metric(
           'Contribution timing',
           values.contributionTiming === 'beginning' ? 'Beginning of month' : 'End of month',
@@ -1048,11 +1135,11 @@ export function calculateFinance(
       kind,
       metric('Maturity value', maturity, 'currency'),
       interest.gte(0) ? 'positive' : 'negative',
-      'Compounded principal using your annual rate, tenure and declared compounding frequency. Bank-specific tax and premature-closure rules are excluded.',
+      'Compounded principal using your annual rate, tenure and compounding frequency. Short bank FDs (≤6 months) often use simple interest and broken periods vary by bank; TDS and premature closure are excluded.',
       [
         metric('Deposit principal', principal, 'currency'),
         metric('Annual interest rate', annualRate, 'percentage'),
-        metric('Tenure', months.toString(), 'number'),
+        metric('Tenure (months)', months.toString(), 'number'),
         metric('Compounding periods per year', frequency.toString(), 'number'),
         metric('Interest earned', interest, 'currency'),
       ],
@@ -1099,24 +1186,32 @@ export function calculateFinance(
   );
   const loanA = createComparisonSchedule(values, kind, 'A', amountA, rateA, termA);
   const loanB = createComparisonSchedule(values, kind, 'B', amountB, rateB, termB);
-  const totalA = amountA.plus(loanA.totalInterest).plus(feeA);
-  const totalB = amountB.plus(loanB.totalInterest).plus(feeB);
-  const difference = totalA.minus(totalB).abs();
-  const headline = totalA.eq(totalB)
-    ? 'Same total cost'
-    : totalA.lt(totalB)
-      ? 'Option A has lower total cost'
-      : 'Option B has lower total cost';
+  const borrowingCostA = loanA.totalInterest.plus(feeA);
+  const borrowingCostB = loanB.totalInterest.plus(feeB);
+  const totalA = amountA.plus(borrowingCostA);
+  const totalB = amountB.plus(borrowingCostB);
+  const difference = borrowingCostA.minus(borrowingCostB).abs();
+  const unequalComparison = !amountA.eq(amountB) || termA !== termB;
+  const headline = borrowingCostA.eq(borrowingCostB)
+    ? 'Same borrowing cost'
+    : borrowingCostA.lt(borrowingCostB)
+      ? 'Option A has lower borrowing cost'
+      : 'Option B has lower borrowing cost';
   return makeResult(
     kind,
     metric('Comparison', headline, 'text'),
     'neutral',
-    'A side-by-side arithmetic comparison of two user-entered scenarios. It is not a lender recommendation, quote or approval decision.',
+    unequalComparison
+      ? 'Warning: loan amounts or tenures differ. Compare total borrowing cost (interest + fees) alongside monthly affordability and time value of money.'
+      : 'A side-by-side arithmetic comparison of borrowing cost (interest + fees) across two equal-size, equal-term scenarios.',
     [
+      metric('Option A loan amount', amountA, 'currency'),
+      metric('Option A tenure (months)', termA.toString(), 'number'),
       metric('Option A EMI', loanA.payment, 'currency'),
       metric('Option A nominal annual interest rate', rateA, 'percentage'),
-      metric('Option A total cost', totalA, 'currency'),
       metric('Option A interest', loanA.totalInterest, 'currency'),
+      metric('Option A fees', feeA, 'currency'),
+      metric('Option A total cost (principal + interest + fees)', totalA, 'currency'),
       metric('Option A rate type', values.rateTypeA === 'floating' ? 'Floating' : 'Fixed', 'text'),
       metric(
         'Option A reset scenario',
@@ -1125,10 +1220,13 @@ export function calculateFinance(
           : 'Not modelled',
         'text',
       ),
+      metric('Option B loan amount', amountB, 'currency'),
+      metric('Option B tenure (months)', termB.toString(), 'number'),
       metric('Option B EMI', loanB.payment, 'currency'),
       metric('Option B nominal annual interest rate', rateB, 'percentage'),
-      metric('Option B total cost', totalB, 'currency'),
       metric('Option B interest', loanB.totalInterest, 'currency'),
+      metric('Option B fees', feeB, 'currency'),
+      metric('Option B total cost (principal + interest + fees)', totalB, 'currency'),
       metric('Option B rate type', values.rateTypeB === 'floating' ? 'Floating' : 'Fixed', 'text'),
       metric(
         'Option B reset scenario',
@@ -1137,7 +1235,7 @@ export function calculateFinance(
           : 'Not modelled',
         'text',
       ),
-      metric('Absolute total-cost difference', difference, 'currency'),
+      metric('Borrowing-cost difference (interest + fees)', difference, 'currency'),
     ],
   );
 }

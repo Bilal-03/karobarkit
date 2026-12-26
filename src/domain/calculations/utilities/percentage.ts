@@ -70,9 +70,8 @@ export function calculatePercentage(input: PercentageInput): PercentageResult {
   }
 
   const base = parseDecimal(validation.data.base);
-  const value = parseDecimal(validation.data.value || '0');
-  const percentage = parseDecimal(validation.data.percentage || '0');
   if (validation.data.mode === 'percentage-of') {
+    const percentage = parseDecimal(validation.data.percentage);
     const result = base.times(percentage).div(100);
     return {
       mode: validation.data.mode,
@@ -82,10 +81,11 @@ export function calculatePercentage(input: PercentageInput): PercentageResult {
       result: decimalToString(result),
       resultUnit: 'number',
       formula: `${decimalToString(base)} × ${decimalToString(percentage)} ÷ 100 = ${decimalToString(result)}`,
-      direction: result.gt(0) ? 'increase' : result.lt(0) ? 'decrease' : 'flat',
+      direction: 'flat',
     };
   }
 
+  const value = parseDecimal(validation.data.value);
   if (validation.data.mode === 'what-percent') {
     const result = value.div(base).times(100);
     return {
@@ -96,11 +96,12 @@ export function calculatePercentage(input: PercentageInput): PercentageResult {
       result: decimalToString(result),
       resultUnit: 'percentage',
       formula: `${decimalToString(value)} ÷ ${decimalToString(base)} × 100 = ${decimalToString(result)}%`,
-      direction: result.gt(0) ? 'increase' : result.lt(0) ? 'decrease' : 'flat',
+      direction: 'flat',
     };
   }
 
-  const result = value.minus(base).div(base).times(100);
+  const change = value.minus(base);
+  const result = change.div(base.abs()).times(100);
   return {
     mode: validation.data.mode,
     base: decimalToString(base),
@@ -108,7 +109,7 @@ export function calculatePercentage(input: PercentageInput): PercentageResult {
     percentage: decimalToString(result),
     result: decimalToString(result),
     resultUnit: 'percentage',
-    formula: `(${decimalToString(value)} − ${decimalToString(base)}) ÷ ${decimalToString(base)} × 100 = ${decimalToString(result)}%`,
-    direction: result.gt(0) ? 'increase' : result.lt(0) ? 'decrease' : 'flat',
+    formula: `(${decimalToString(value)} − ${decimalToString(base)}) ÷ |${decimalToString(base)}| × 100 = ${decimalToString(result)}%`,
+    direction: change.gt(0) ? 'increase' : change.lt(0) ? 'decrease' : 'flat',
   };
 }

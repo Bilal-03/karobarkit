@@ -25,7 +25,7 @@ import { trackEvent } from '@/lib/analytics';
 
 import { Button } from '@/components/ui/button';
 import { ErrorSummary } from '@/components/ui/form-error';
-import { InputField } from '@/components/ui/form-field';
+import { InputField, SelectField } from '@/components/ui/form-field';
 import { ResultPanel } from '@/components/ui/result-panel';
 import { StateBlock } from '@/components/ui/trust-blocks';
 import { focusResult, useLiveCalculation } from './use-live-calculation';
@@ -235,22 +235,41 @@ export function BusinessCalculatorForm({ kind, tool }: BusinessCalculatorFormPro
             toolId={tool.id}
             fields={fields}
             values={values}
-            render={(field) => (
-              <InputField
-                key={field.name}
-                id={field.name}
-                name={field.name}
-                type="text"
-                inputMode="decimal"
-                autoComplete="off"
-                label={field.label}
-                help={field.help}
-                value={values[field.name] ?? ''}
-                onChange={(event) => updateValue(field.name, event.target.value)}
-                error={getFieldError(errors, field.name)}
-                required={field.required !== false}
-              />
-            )}
+            render={(field) =>
+              field.type === 'select' && field.options ? (
+                <SelectField
+                  key={field.name}
+                  id={field.name}
+                  name={field.name}
+                  label={field.label}
+                  help={field.help}
+                  value={values[field.name] ?? field.defaultValue}
+                  onChange={(event) => updateValue(field.name, event.target.value)}
+                  error={getFieldError(errors, field.name)}
+                >
+                  {field.options.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </SelectField>
+              ) : (
+                <InputField
+                  key={field.name}
+                  id={field.name}
+                  name={field.name}
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  label={field.label}
+                  help={field.help}
+                  value={values[field.name] ?? ''}
+                  onChange={(event) => updateValue(field.name, event.target.value)}
+                  error={getFieldError(errors, field.name)}
+                  required={field.required !== false}
+                />
+              )
+            }
           />
           <Button type="submit" fullWidth disabled={isCalculating}>
             {isCalculating ? 'Calculating…' : 'Calculate scenario'}

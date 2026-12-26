@@ -396,7 +396,10 @@ function QuotationPage({
             </tbody>
           </table>
         </div>
-        <div className="invoice-mobile-lines" aria-label="Quotation items in mobile layout">
+        <div
+          className="invoice-mobile-lines"
+          aria-label={isInvoice ? 'Invoice items in mobile layout' : 'Quotation items in mobile layout'}
+        >
           {items.map((line, index) => (
             <QuotationLineDetails key={line.id} line={line} index={firstItemIndex + index} />
           ))}

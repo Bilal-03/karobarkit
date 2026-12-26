@@ -62,7 +62,7 @@ describe('UPI payment URI construction', () => {
 
   it('uses the standard UPI pay structure and percent-encodes values', () => {
     expect(buildUpiPaymentUri(validInput)).toBe(
-      'upi://pay?pa=ravi.shop%40bank&pn=Ravi%20%26%20Sons&am=125.5&cu=INR&tn=Order%20%231%20%26%20tea',
+      'upi://pay?pa=ravi.shop%40bank&pn=Ravi%20%26%20Sons&am=125.50&cu=INR&tn=Order%20%231%20%26%20tea',
     );
 
     const parsed = new URL(buildUpiPaymentUri(validInput));
@@ -70,7 +70,7 @@ describe('UPI payment URI construction', () => {
     expect(parsed.hostname).toBe('pay');
     expect(parsed.searchParams.get('pa')).toBe('ravi.shop@bank');
     expect(parsed.searchParams.get('pn')).toBe('Ravi & Sons');
-    expect(parsed.searchParams.get('am')).toBe('125.5');
+    expect(parsed.searchParams.get('am')).toBe('125.50');
     expect(parsed.searchParams.get('tn')).toBe('Order #1 & tea');
   });
 

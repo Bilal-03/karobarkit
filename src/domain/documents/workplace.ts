@@ -5,6 +5,7 @@ import type { ValidationResult } from '@/domain/calculations/types';
 import { decimalToString, parseDecimal } from '@/domain/formatting/decimal';
 import { formatIndianCurrency, formatIndianDate } from '@/domain/formatting/indian';
 
+import { MAX_RECEIPT_AMOUNT } from './constants';
 import { amountToIndianWords } from './formatting';
 
 export const WORKPLACE_LAST_REVIEWED = '2026-08-11';
@@ -43,7 +44,8 @@ export function isWorkplaceDocument(document: { type: string }): document is Wor
   return workplaceDocumentTypes.includes(document.type as WorkplaceDocumentType);
 }
 
-export type WorkplaceStatusLabel = 'Draft' | 'Template' | 'Declared receipt' | 'Prepared purchase order';
+export type WorkplaceStatusLabel =
+  'Draft' | 'Template' | 'Declared receipt' | 'Declared wage slip' | 'Prepared purchase order';
 
 export interface WorkplaceLine {
   id: string;
@@ -457,7 +459,7 @@ export function calculatePriceTag(input: PriceTagInput): WorkplaceDocument {
       Product: value.productName,
       MRP: formatIndianCurrency(mrp.toString()),
       'Offer price': formatIndianCurrency(offer.toString()),
-      Discount: `${decimalToString(discount, 8)}%`,
+      Discount: `${decimalToString(discount.toDecimalPlaces(2, Decimal.ROUND_HALF_UP))}%`,
       ...(value.sku ? { SKU: value.sku } : {}),
     },
     barcode: value.barcode,
@@ -550,9 +552,10 @@ function parsePurchaseLines(items: PurchaseOrderLineInput[]): WorkplaceLine[] {
   return items.map((item, index) => {
     const quantity = positive(item.quantity, 'Quantity');
     const unitPrice = positive(item.unitPrice, 'Unit price');
-    const amount = quantity.times(unitPrice);
+    const amount = quantity.times(unitPrice).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
     const taxRate = item.taxRate.trim() ? positive(item.taxRate, 'Tax rate') : new Decimal(0);
-    const taxAmount = amount.times(taxRate).div(100);
+    if (taxRate.gt(100)) throw new Error('Tax rate must be between 0% and 100%.');
+    const taxAmount = amount.times(taxRate).div(100).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
     return {
       id: `po-${index + 1}`,
       description: item.description.trim(),
@@ -570,13 +573,22 @@ export function validatePurchaseOrderInput(input: PurchaseOrderInput) {
 }
 export function calculatePurchaseOrder(input: PurchaseOrderInput): WorkplaceDocument {
   const value = validateOrThrow(purchaseOrderInputSchema, input);
-  const items = parsePurchaseLines(value.items);
-  const subtotal = items.reduce((sum, item) => sum.plus(parseDecimal(item.amount)), new Decimal(0));
+  const items = parsePurchaseLines(value.items).map((item) =>
+    value.taxDisplay === 'declared' ? item : { ...item, taxRate: undefined, taxAmount: undefined },
+  );
+  const subtotal = items
+    .reduce((sum, item) => sum.plus(parseDecimal(item.amount)), new Decimal(0))
+    .toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
   const tax =
     value.taxDisplay === 'declared'
-      ? items.reduce((sum, item) => sum.plus(parseDecimal(item.taxAmount ?? '0')), new Decimal(0))
+      ? items
+          .reduce((sum, item) => sum.plus(parseDecimal(item.taxAmount ?? '0')), new Decimal(0))
+          .toDecimalPlaces(2, Decimal.ROUND_HALF_UP)
       : new Decimal(0);
-  const grandTotal = subtotal.plus(tax);
+  const grandTotal = subtotal.plus(tax).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+  if (grandTotal.gt(parseDecimal(MAX_RECEIPT_AMOUNT))) {
+    throw new Error('Purchase order total exceeds the supported amount-to-words limit.');
+  }
   return baseDocument({
     type: 'purchase-order',
     title: 'Purchase Order',
@@ -620,9 +632,10 @@ export function calculateMenu(input: MenuInput): WorkplaceDocument {
   const value = validateOrThrow(menuInputSchema, input);
   const sections = value.sections.map((section) => ({
     heading: section.heading,
-    lines: section.items.map((item) =>
-      [item.name, item.price ? `₹${item.price}` : '', item.note].filter(Boolean).join(' · '),
-    ),
+    lines: section.items.map((item) => {
+      const cleanPrice = item.price.trim().replace(/^₹\s*/u, '');
+      return [item.name, cleanPrice ? `₹${cleanPrice}` : '', item.note].filter(Boolean).join(' · ');
+    }),
   }));
   return baseDocument({
     type: 'menu',
@@ -645,15 +658,21 @@ export function validateWageSlipInput(input: WageSlipInput) {
 }
 export function calculateWageSlip(input: WageSlipInput): WorkplaceDocument {
   const value = validateOrThrow(wageSlipInputSchema, input);
-  const gross = positive(value.grossEarnings, 'Declared earnings');
-  const deductions = positive(value.deductions, 'Declared deductions');
+  const gross = positive(value.grossEarnings, 'Declared earnings').toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+  const deductions = positive(value.deductions, 'Declared deductions').toDecimalPlaces(
+    2,
+    Decimal.ROUND_HALF_UP,
+  );
   if (deductions.gt(gross)) throw new Error('Declared deductions cannot exceed declared earnings.');
+  if (gross.gt(parseDecimal(MAX_RECEIPT_AMOUNT))) {
+    throw new Error('Declared earnings exceed the supported amount-to-words limit.');
+  }
   const net = gross.minus(deductions);
   return baseDocument({
     type: 'wage-slip',
     title: 'Wage Slip',
     subtitle: 'Declared earnings · Draft',
-    statusLabel: 'Declared receipt',
+    statusLabel: 'Declared wage slip',
     pageProfile: value.pageProfile,
     businessName: value.employerName,
     metadata: {
@@ -681,7 +700,10 @@ export function validateRentReceiptInput(input: RentReceiptInput) {
 }
 export function calculateRentReceipt(input: RentReceiptInput): WorkplaceDocument {
   const value = validateOrThrow(rentReceiptInputSchema, input);
-  const amount = positive(value.amount, 'Rent amount');
+  const amount = positive(value.amount, 'Rent amount').toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
+  if (amount.gt(parseDecimal(MAX_RECEIPT_AMOUNT))) {
+    throw new Error('Rent amount exceeds the supported amount-to-words limit.');
+  }
   return baseDocument({
     type: 'rent-receipt',
     title: 'Rent Receipt',
@@ -740,8 +762,8 @@ export function validateNoticePeriodInput(input: NoticePeriodInput) {
 export function calculateNoticePeriod(input: NoticePeriodInput): NoticePeriodResult {
   const value = validateOrThrow(noticePeriodInputSchema, input);
   const days = positive(value.noticeDays, 'Notice days');
-  if (!days.isInteger() || days.isNegative()) {
-    throw new Error('Notice days must be a non-negative whole number.');
+  if (!days.isInteger() || days.isNegative() || days.gt(3650)) {
+    throw new Error('Notice days must be a whole number from 0 to 3,650.');
   }
 
   const integerDays = days.toNumber();
@@ -785,13 +807,16 @@ export function calculateNoticePeriod(input: NoticePeriodInput): NoticePeriodRes
   let calendarDays = 0;
   while (counted < integerDays) {
     const date = cursor.toISOString().slice(0, 10);
-    const isStartBoundary = calendarDays === 0 && !value.includeStart;
-    if (isStartBoundary || isWeekend(cursor) || holidays.has(date)) {
-      if (!isStartBoundary) excludedDays.push(date);
+    const isStartBoundary = cursor.getTime() === start.getTime() && !value.includeStart;
+    if (isStartBoundary) {
+      // Excluded start date does not increment counted or calendar days.
+    } else if (isWeekend(cursor) || holidays.has(date)) {
+      excludedDays.push(date);
+      calendarDays += 1;
     } else {
       counted += 1;
+      calendarDays += 1;
     }
-    calendarDays += 1;
     if (counted < integerDays) cursor.setUTCDate(cursor.getUTCDate() + 1);
   }
   return {
@@ -833,9 +858,9 @@ export function calculateLeaveBalance(input: LeaveBalanceInput): LeaveBalanceRes
   if (used.gt(earned)) throw new Error('Used leave cannot exceed earned leave under this policy.');
   return {
     annualQuota: decimalToString(quota),
-    earnedLeave: decimalToString(earned),
+    earnedLeave: decimalToString(earned.toDecimalPlaces(2, Decimal.ROUND_HALF_UP)),
     usedLeave: decimalToString(used),
-    remainingLeave: decimalToString(earned.minus(used)),
+    remainingLeave: decimalToString(earned.minus(used).toDecimalPlaces(2, Decimal.ROUND_HALF_UP)),
     proration: value.proration,
     asOfDate: value.asOfDate,
   };

@@ -1,9 +1,16 @@
 import type { SourceReference } from '@/domain/registry/types';
 
-import { addIsoDays, compareIsoDates, isIsoDate, type EffectiveDatedStatus } from './effective-dated';
+import {
+  addIsoDays,
+  compareIsoDates,
+  currentIndiaIsoDate,
+  isIsoDate,
+  type EffectiveDatedStatus,
+} from './effective-dated';
 
 export const INCOME_TAX_POLICY_AS_OF = '2026-08-09';
 export const HRA_POLICY_ASSESSMENT_YEAR = '2026-27';
+export const HRA_POLICY_TY_2026_27 = 'ty-2026-27';
 export const INCOME_TAX_POLICY_REVIEW_INTERVAL_DAYS = 30;
 
 export interface HraPolicyVersion {
@@ -15,6 +22,7 @@ export interface HraPolicyVersion {
   lastVerifiedOn: string;
   sourceIds: string[];
   status: EffectiveDatedStatus;
+  metroCities: readonly string[];
   metroSalaryPercent: string;
   nonMetroSalaryPercent: string;
   rentReductionPercent: string;
@@ -181,6 +189,22 @@ export const HRA_POLICY_BUNDLE: readonly HraPolicyVersion[] = [
       'income-tax-regime-faq-hra',
     ],
     status: 'active',
+    metroCities: ['mumbai', 'kolkata', 'delhi', 'chennai'],
+    metroSalaryPercent: '50',
+    nonMetroSalaryPercent: '40',
+    rentReductionPercent: '10',
+    eligibleRegime: 'old',
+  },
+  {
+    id: 'hra-income-tax-rules-2026-ty-2026-27-v1',
+    assessmentYear: HRA_POLICY_TY_2026_27,
+    financialYear: '2026-27',
+    effectiveFrom: '2026-04-01',
+    effectiveTo: '2027-03-31',
+    lastVerifiedOn: '2026-12-26',
+    sourceIds: ['income-tax-hra-rule-2a', 'income-tax-hra-allowances-guidance', 'income-tax-regime-faq-hra'],
+    status: 'active',
+    metroCities: ['mumbai', 'kolkata', 'delhi', 'chennai', 'bengaluru', 'hyderabad', 'pune', 'ahmedabad'],
     metroSalaryPercent: '50',
     nonMetroSalaryPercent: '40',
     rentReductionPercent: '10',
@@ -189,7 +213,7 @@ export const HRA_POLICY_BUNDLE: readonly HraPolicyVersion[] = [
 ];
 
 function currentIsoDate() {
-  return new Date().toISOString().slice(0, 10);
+  return currentIndiaIsoDate();
 }
 
 export function validateIncomeTaxSourceBundle(
@@ -229,15 +253,17 @@ export function getHraPolicy(assessmentYear: string, asOf = currentIsoDate()) {
     (candidate) =>
       candidate.assessmentYear === assessmentYear &&
       candidate.status === 'active' &&
-      candidate.lastVerifiedOn <= asOf,
+      compareIsoDates(candidate.effectiveFrom, asOf) <= 0,
   );
   if (!policy) return undefined;
   const references = getIncomeTaxSourceReferences(policy.sourceIds);
   return validateIncomeTaxSourceBundle(policy.sourceIds, references).length === 0 ? policy : undefined;
 }
 
-export function getHraPolicyFreshness(asOf = currentIsoDate()) {
-  const policy = HRA_POLICY_BUNDLE[0];
+export function getHraPolicyFreshness(asOf = currentIsoDate(), assessmentYear = HRA_POLICY_ASSESSMENT_YEAR) {
+  const policy =
+    HRA_POLICY_BUNDLE.find((candidate) => candidate.assessmentYear === assessmentYear) ??
+    HRA_POLICY_BUNDLE[0];
   const reviewDueOn = addIsoDays(policy.lastVerifiedOn, INCOME_TAX_POLICY_REVIEW_INTERVAL_DAYS);
   return {
     isStale: !isIsoDate(asOf) || compareIsoDates(asOf, reviewDueOn) > 0,

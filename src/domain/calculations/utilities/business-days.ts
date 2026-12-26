@@ -48,7 +48,7 @@ export const versionedHolidayPresetLabels: Record<HolidayPreset, string> = {
 
 function parseHolidayList(value: string, field: string, errors: FieldError[]) {
   const trimmed = value
-    .split(/[\n,;]/u)
+    .split(/[\s,;]+/u)
     .map((item) => item.trim())
     .filter(Boolean);
   const dates: string[] = [];
@@ -81,6 +81,11 @@ export function validateBusinessDaysInput(input: BusinessDaysInput): ValidationR
   if (start && end && start.getTime() > end.getTime()) {
     errors.push(fieldError('endDate', 'reversed_range', 'End date must be on or after the start date.'));
   }
+  if (start && end && Math.round((end.getTime() - start.getTime()) / 86_400_000) > 3660) {
+    errors.push(
+      fieldError('endDate', 'range_too_large', 'Choose a date range of 10 years (3,660 days) or less.'),
+    );
+  }
   parseHolidayList(parsed.data.customHolidays, 'customHolidays', errors);
   return errors.length === 0 ? parsed : { success: false, errors };
 }
@@ -109,6 +114,7 @@ export function calculateBusinessDays(input: BusinessDaysInput): BusinessDaysRes
       (cursor.getTime() === start.getTime() && !data.includeStart) ||
       (cursor.getTime() === end.getTime() && !data.includeEnd);
     if (!isBoundaryExcluded) {
+      calendarDays += 1;
       if (isWeekend(cursor, data.weekendPattern)) {
         excludedDays.push({ date: current, reason: 'weekend' });
       } else if (holidays.has(current)) {
@@ -117,7 +123,6 @@ export function calculateBusinessDays(input: BusinessDaysInput): BusinessDaysRes
         businessDays += 1;
       }
     }
-    calendarDays += 1;
     cursor.setUTCDate(cursor.getUTCDate() + 1);
   }
   return {

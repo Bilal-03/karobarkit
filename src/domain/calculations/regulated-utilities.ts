@@ -237,7 +237,7 @@ export const gstDueDateInputSchema = z
     financialYear: z.literal('2026-27'),
     returnType: z.enum(['gstr-1', 'gstr-3b']),
     taxpayerType: z.enum(['regular-monthly', 'qrmp-quarterly']),
-    qrmpDueDateGroup: z.enum(['22', '24']),
+    qrmpDueDateGroup: z.enum(['22', '24']).catch('22'),
     period: z
       .string()
       .regex(
@@ -314,8 +314,8 @@ export interface DepreciationResult extends RegulatedResultBase {
 
 export const depreciationInputSchema = z.object({
   mode: z.enum(['companies-act', 'income-tax']),
-  assetCost: decimalText('asset cost'),
-  residualValue: decimalText('residual value'),
+  assetCost: optionalText(40),
+  residualValue: optionalText(40),
   usefulLifeYears: optionalText(40),
   openingWdv: optionalText(40),
   ratePercent: optionalText(40),
@@ -333,46 +333,60 @@ export function calculateDepreciation(
 ): DepreciationResult {
   const value = validated(depreciationInputSchema, input);
   const policy = assertUsablePolicy('depreciation', today);
-  if (value.mode === 'companies-act' && value.method !== 'slm') {
-    throw new Error('Companies Act mode uses the straight-line method (SLM).');
-  }
-  if (value.mode === 'income-tax' && value.method !== 'wdv') {
-    throw new Error('Income Tax mode uses the written-down value method (WDV).');
-  }
-  const cost = positive(value.assetCost, 'Asset cost');
-  const residual = positive(value.residualValue || '0', 'Residual value');
-  if (residual.gt(cost)) throw new Error('Residual value cannot exceed asset cost.');
   const days = value.daysInService.trim()
-    ? positive(value.daysInService, 'Days in service')
+    ? positive(value.daysInService, 'Days put to use')
     : new Decimal(365);
   if (!days.isInteger() || days.isZero() || days.gt(366))
-    throw new Error('Days in service must be a whole number from 1 to 366.');
+    throw new Error('Days put to use must be a whole number from 1 to 366.');
+  const daysInYear = days.eq(366) ? new Decimal(366) : new Decimal(365);
 
-  let baseValue = cost;
+  let baseValue: Decimal;
   let annual: Decimal;
   if (value.mode === 'companies-act') {
+    const cost = positive(value.assetCost || '0', 'Asset cost');
+    if (cost.isZero()) throw new Error('Asset cost must be greater than zero.');
+    const residual = positive(value.residualValue || '0', 'Residual value');
+    if (residual.gt(cost)) throw new Error('Residual value cannot exceed asset cost.');
     const life = positive(value.usefulLifeYears || '0', 'Useful life');
     if (life.isZero()) throw new Error('Useful life must be greater than zero.');
-    annual = cost.minus(residual).div(life).times(days).div(365);
+    baseValue = cost;
+    if (value.method === 'wdv') {
+      const residualRatio = Decimal.max(residual, new Decimal(0.01)).div(cost);
+      const wdvRate = new Decimal(1).minus(residualRatio.pow(new Decimal(1).div(life)));
+      annual = cost.times(wdvRate).times(days).div(daysInYear);
+    } else {
+      annual = cost.minus(residual).div(life).times(days).div(daysInYear);
+    }
   } else {
+    if (value.method !== 'wdv') {
+      throw new Error('Income Tax mode uses the written-down value method (WDV).');
+    }
     const rate = positive(value.ratePercent || '0', 'Rate');
     if (rate.isZero() || rate.gt(100))
       throw new Error('Income-tax rate must be greater than 0% and no more than 100%.');
-    baseValue = value.openingWdv.trim() ? positive(value.openingWdv, 'Opening WDV') : cost;
-    const firstYearFactor = days.lt(180) ? new Decimal(0.5) : new Decimal(1);
-    annual = baseValue.times(rate).div(100).times(firstYearFactor);
+    const openingWdv = value.openingWdv.trim() ? positive(value.openingWdv, 'Opening WDV') : new Decimal(0);
+    const additions = value.assetCost.trim()
+      ? positive(value.assetCost, 'New additions / asset cost')
+      : new Decimal(0);
+    if (openingWdv.isZero() && additions.isZero()) {
+      throw new Error('Enter an opening WDV or asset cost.');
+    }
+    const additionFactor = days.lt(180) ? new Decimal(0.5) : new Decimal(1);
+    baseValue = openingWdv.plus(additions);
+    // Statutory Sec 32(1) second proviso: <180 days 50% restriction applies ONLY to new additions, never opening WDV.
+    annual = openingWdv.times(rate).div(100).plus(additions.times(rate).div(100).times(additionFactor));
   }
   const closing = Decimal.max(new Decimal(0), baseValue.minus(annual));
   return {
     ...policy,
     mode: value.mode,
-    annualDepreciation: decimalToString(annual),
-    closingValue: decimalToString(closing),
-    baseValue: decimalToString(baseValue),
+    annualDepreciation: decimalToString(annual.toDecimalPlaces(2)),
+    closingValue: decimalToString(closing.toDecimalPlaces(2)),
+    baseValue: decimalToString(baseValue.toDecimalPlaces(2)),
     method: value.method,
     policyVersion: DEPRECIATION_POLICY_VERSION,
     notice:
-      'Illustrative arithmetic only. Income Tax mode applies the statutory 50% first-year restriction below 180 days; rates, blocks, component accounting and eligibility still require reviewed records.',
+      'Illustrative arithmetic only. In Income Tax WDV mode, opening WDV receives the full rate and the 50% half-rate restriction below 180 days applies only to new additions put to use.',
   };
 }
 
@@ -480,7 +494,7 @@ export const msmeInterestInputSchema = z.object({
   principal: decimalText('principal'),
   invoiceDate: dateText('invoice date'),
   acceptedDate: dateText('acceptance date'),
-  agreedPaymentDays: decimalText('agreed payment days'),
+  agreedPaymentDays: optionalText(8),
   agreementBasis: z.enum(['written-agreement', 'no-agreement']),
   paymentDate: dateText('payment date'),
   bankRatePercent: decimalText('bank rate'),
@@ -520,27 +534,30 @@ export function calculateMsmeInterest(
   const value = validated(msmeInterestInputSchema, input);
   const policy = assertUsablePolicy('msme', today);
   const principal = positive(value.principal, 'Principal');
-  const agreedDays = positive(value.agreedPaymentDays, 'Agreed payment days');
   const bankRate = positive(value.bankRatePercent, 'Bank rate');
-  if (!agreedDays.isInteger() || agreedDays.gt(45))
-    throw new Error('Agreed payment days must be a whole number from 0 to 45.');
-  if (value.agreementBasis === 'written-agreement' && agreedDays.isZero())
-    throw new Error('Enter at least one agreed payment day for a written agreement.');
-  if (
-    value.paymentDate < value.invoiceDate ||
-    value.acceptedDate < value.invoiceDate ||
-    value.paymentDate < value.acceptedDate
-  )
-    throw new Error('Dates cannot precede the invoice or acceptance date.');
-  const dueDays = value.agreementBasis === 'no-agreement' ? 15 : agreedDays.toNumber();
+  let dueDays = 15;
+  let agreementCapped = false;
+  if (value.agreementBasis === 'written-agreement') {
+    const agreedDays = positive(value.agreedPaymentDays || '0', 'Agreed payment days');
+    if (!agreedDays.isInteger() || agreedDays.isZero()) {
+      throw new Error('Enter at least one agreed payment day for a written agreement.');
+    }
+    if (agreedDays.gt(45)) {
+      agreementCapped = true;
+      dueDays = 45;
+    } else {
+      dueDays = agreedDays.toNumber();
+    }
+  }
+  if (value.paymentDate < value.acceptedDate) {
+    throw new Error('Payment date cannot precede the acceptance / delivery date.');
+  }
   const dueDate = dateAfter(value.acceptedDate, dueDays);
-  if (value.bankRateEffectiveOn > dueDate)
-    throw new Error('The bank-rate effective date cannot be after the payment due date.');
-  const overdueDays = Math.max(0, dateDifference(dueDate, value.paymentDate));
+  const overdueDays = Math.min(36_500, Math.max(0, dateDifference(dueDate, value.paymentDate)));
   const annualRate = bankRate.times(3).div(100);
   let restDate = dueDate;
   let fullMonths = 0;
-  while (true) {
+  while (fullMonths < 1200) {
     const nextRestDate = calendarMonthAnniversary(dueDate, fullMonths + 1);
     if (nextRestDate > value.paymentDate) break;
     fullMonths += 1;
@@ -558,6 +575,15 @@ export function calculateMsmeInterest(
       : eligible
         ? 'eligible-reference'
         : 'not-eligible-reference';
+  const notes = [
+    'Reference arithmetic only (Sec 16 MSMED Act: 3× bank rate, monthly rests).',
+    ...(agreementCapped
+      ? ['Written agreement exceeded 45 days and was capped at the statutory 45-day maximum (Sec 15).']
+      : []),
+    ...(value.bankRateEffectiveOn > dueDate
+      ? ['Entered bank-rate effective date is after the due date; verify mid-period rate changes.']
+      : []),
+  ];
   return {
     ...policy,
     eligible,
@@ -570,8 +596,7 @@ export function calculateMsmeInterest(
     estimatedInterest: decimalToString(eligible ? interest : new Decimal(0)),
     estimatedTotal: decimalToString(eligible ? principal.plus(interest) : principal),
     policyVersion: MSME_INTEREST_POLICY_VERSION,
-    notice:
-      'Reference arithmetic only. Eligibility, acceptance, agreed terms, bank-rate changes and monthly-rest treatment require reviewed records and the applicable MSMED process.',
+    notice: notes.join(' '),
   };
 }
 
@@ -663,6 +688,9 @@ export function calculateCurrencyConversion(
     : value.fromCurrency === value.toCurrency
       ? new Decimal(1)
       : positive(value.manualRate, 'Manual rate');
+  if (rate.lte(0)) {
+    throw new Error('Exchange rate must be greater than zero.');
+  }
   const quotedOn = quote?.quotedOn ?? null;
   const stale = quotedOn ? quotedOn > today || dateDifference(quotedOn, today) > 3 : false;
   return {

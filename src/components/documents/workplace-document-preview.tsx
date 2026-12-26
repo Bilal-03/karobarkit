@@ -16,18 +16,26 @@ function displayValue(label: string, value: string) {
 
 function WorkplaceTotals({ document }: { document: WorkplaceDocument }) {
   if (!document.totals) return null;
+  const labels =
+    document.type === 'wage-slip'
+      ? { sub: 'Gross earnings (declared)', tax: 'Deductions (declared)', grand: 'Net pay (declared)' }
+      : document.type === 'rent-receipt'
+        ? { sub: 'Monthly / period rent', tax: 'Adjustments / deductions', grand: 'Total rent received' }
+        : { sub: 'Subtotal', tax: 'Declared tax', grand: 'Grand total' };
   return (
     <section className="workplace-totals" aria-label="Document totals">
       <div>
-        <span>Subtotal / declared gross</span>
+        <span>{labels.sub}</span>
         <strong>{formatIndianCurrency(document.totals.subtotal)}</strong>
       </div>
-      <div>
-        <span>Tax / declared deductions</span>
-        <strong>{formatIndianCurrency(document.totals.tax)}</strong>
-      </div>
+      {document.type === 'rent-receipt' && Number(document.totals.tax) === 0 ? null : (
+        <div>
+          <span>{labels.tax}</span>
+          <strong>{formatIndianCurrency(document.totals.tax)}</strong>
+        </div>
+      )}
       <div className="workplace-totals__grand">
-        <span>Grand / net declared</span>
+        <span>{labels.grand}</span>
         <strong>{formatIndianCurrency(document.totals.grandTotal)}</strong>
       </div>
       {document.totals.amountInWords ? (
@@ -66,7 +74,7 @@ function WorkplaceLineItems({ document }: { document: WorkplaceDocument }) {
                 <td>
                   <strong>{formatIndianCurrency(item.amount)}</strong>
                   {item.taxAmount && item.taxRate ? (
-                    <small>
+                    <small style={{ display: 'block', marginTop: 2 }}>
                       {formatIndianCurrency(item.taxAmount)} tax @ {item.taxRate}%
                     </small>
                   ) : null}

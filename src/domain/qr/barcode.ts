@@ -129,7 +129,6 @@ function code39Modules(value: string) {
     '121211121',
     '121112121',
     '111212121',
-    '121121121',
   ];
   const map = new Map(
     Array.from(alphabet).map((character, index) => [character, patterns[index] ?? patterns[0]]),

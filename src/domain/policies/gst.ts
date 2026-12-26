@@ -4,6 +4,7 @@ import type { SourceAuthority, SourceDocumentType, SourceReference } from '@/dom
 import {
   addIsoDays,
   compareIsoDates,
+  currentIndiaIsoDate,
   daysBetweenIsoDates,
   effectiveDateRangesOverlap,
   isEffectiveOn,
@@ -204,7 +205,7 @@ export class GstPolicyError extends Error {
 }
 
 function currentIsoDate() {
-  return new Date().toISOString().slice(0, 10);
+  return currentIndiaIsoDate();
 }
 
 const AUTHORITY_HOSTS: Record<SourceAuthority, readonly string[]> = {
@@ -575,8 +576,8 @@ export function validateGstUiPresetIds(
 export function getGstPolicyFreshness(policy: GstPolicyVersion, asOf = currentIsoDate()): GstPolicyFreshness {
   const reviewDueOn = addIsoDays(policy.lastVerifiedOn, GST_POLICY_REVIEW_INTERVAL_DAYS);
   return {
-    isStale: compareIsoDates(asOf, reviewDueOn) > 0,
+    isStale: !isIsoDate(asOf) || compareIsoDates(asOf, reviewDueOn) > 0,
     reviewDueOn,
-    daysUntilReview: daysBetweenIsoDates(asOf, reviewDueOn),
+    daysUntilReview: isIsoDate(asOf) ? daysBetweenIsoDates(asOf, reviewDueOn) : 0,
   };
 }

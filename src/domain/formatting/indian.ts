@@ -1,4 +1,16 @@
+import Decimal from 'decimal.js';
+
 import { decimalToString, parseDecimal, type DecimalInput } from './decimal';
+
+function parseOutputDecimal(value: DecimalInput): Decimal {
+  if (typeof value === 'number' && Number.isFinite(value)) return new Decimal(value);
+  const raw = typeof value === 'string' ? value.trim().replace(/^₹\s*/u, '').replace(/,/g, '') : '';
+  if (raw && /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/u.test(raw)) {
+    const parsed = new Decimal(raw);
+    if (parsed.isFinite() && !parsed.isNaN()) return parsed;
+  }
+  return parseDecimal(value);
+}
 
 function trimTrailingZeros(value: string) {
   return value.replace(/(\.\d*?[1-9])0+$/u, '$1').replace(/\.0+$/u, '');
@@ -24,7 +36,7 @@ export function formatIndianNumber(
   value: DecimalInput,
   options: { decimals?: number; minimumFractionDigits?: number } = {},
 ) {
-  const decimal = parseDecimal(value);
+  const decimal = parseOutputDecimal(value);
   const sign = decimal.isNegative() ? '-' : '';
   const absolute = decimal.abs();
   const serialized =
@@ -41,7 +53,7 @@ export function formatIndianNumber(
 }
 
 export function formatIndianCurrency(value: DecimalInput, decimals = 2) {
-  const decimal = parseDecimal(value);
+  const decimal = parseOutputDecimal(value);
   const sign = decimal.isNegative() ? '-' : '';
   return `${sign}₹${formatIndianNumber(decimal.abs().toString(), { decimals })}`;
 }

@@ -41,8 +41,16 @@ function underThousandToWords(value: number): string {
 function indianIntegerToWords(value: string): string {
   const normalized = value.replace(/^0+(?=\d)/u, '');
   if (normalized === '0') return 'Zero';
-  if (normalized.length > 3 + (INDIAN_GROUPS.length - 1) * 2) {
+  if (normalized.length > 15) {
     throw new Error('This amount is above the supported amount-to-words range.');
+  }
+
+  // Standard Indian banking/invoice wording repeats Crore for >= 100 Crore (no Arab/Kharab).
+  if (normalized.length > 7) {
+    const crorePart = normalized.slice(0, -7);
+    const remainder = normalized.slice(-7).replace(/^0+(?=\d)/u, '');
+    const croreWords = `${indianIntegerToWords(crorePart)} Crore`;
+    return remainder === '0' ? croreWords : `${croreWords} ${indianIntegerToWords(remainder)}`;
   }
 
   const groups: number[] = [];
@@ -78,8 +86,10 @@ export function amountToIndianWords(value: string | number): string {
   const rupees = decimal.trunc().toFixed(0);
   const paise = decimal.minus(decimal.trunc()).times(100).toFixed(0).padStart(2, '0');
   const rupeeWords = indianIntegerToWords(rupees);
-  if (paise === '00') return `${rupeeWords} Rupees Only`;
-  return `${rupeeWords} Rupees and ${indianIntegerToWords(paise)} Paise Only`;
+  const rupeeUnit = rupees === '1' ? 'Rupee' : 'Rupees';
+  if (paise === '00') return `${rupeeWords} ${rupeeUnit} Only`;
+  const paisaUnit = paise === '01' ? 'Paisa' : 'Paise';
+  return `${rupeeWords} ${rupeeUnit} and ${indianIntegerToWords(paise)} ${paisaUnit} Only`;
 }
 
 export function formatDocumentDate(value: string): string {

@@ -183,7 +183,7 @@ describe('finance calculations', () => {
       resetAfterMonthsB: '',
       resetAnnualRateB: '',
     });
-    expect(result.headline.value).toBe('Option B has lower total cost');
+    expect(result.headline.value).toBe('Option B has lower borrowing cost');
     expect(
       result.details.some((metric) => metric.label === 'Option B rate type' && metric.value === 'Floating'),
     ).toBe(true);

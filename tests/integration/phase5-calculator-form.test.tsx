@@ -14,7 +14,7 @@ describe('Phase 5 calculator form integration', () => {
     await user.click(screen.getByRole('button', { name: 'Calculate scenario' }));
 
     expect((await screen.findAllByText('₹5,000.00')).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/same declared window/)).not.toBeInTheDocument();
+    expect(screen.getByText(/same declared window/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Download CSV' })).toBeInTheDocument();
   });
 

@@ -1,4 +1,5 @@
 'use client';
+import Decimal from 'decimal.js';
 import { useState } from 'react';
 import { InputField } from './form-field';
 export function DurationField({
@@ -13,8 +14,16 @@ export function DurationField({
   error?: string;
 }) {
   const [unit, setUnit] = useState<'months' | 'years'>('years');
-  const shown =
-    value === '' ? '' : unit === 'years' ? String(Number((Number(value) / 12).toFixed(6))) : value;
+  const shown = (() => {
+    if (value === '') return '';
+    if (unit === 'months') return value;
+    try {
+      const parsed = new Decimal(value);
+      return parsed.div(12).toDecimalPlaces(6).toString();
+    } catch {
+      return value;
+    }
+  })();
   return (
     <div className="duration-field">
       <InputField
@@ -22,13 +31,19 @@ export function DurationField({
         label="Duration"
         value={shown}
         inputMode="decimal"
-        onChange={(event) =>
-          onChange(
-            unit === 'years' && event.target.value !== ''
-              ? String(Number(event.target.value) * 12)
-              : event.target.value,
-          )
-        }
+        onChange={(event) => {
+          const raw = event.target.value;
+          if (unit === 'years' && raw.trim() !== '') {
+            try {
+              onChange(new Decimal(raw).times(12).toDecimalPlaces(2).toString());
+              return;
+            } catch {
+              onChange(raw);
+              return;
+            }
+          }
+          onChange(raw);
+        }}
         error={error}
         required
       />

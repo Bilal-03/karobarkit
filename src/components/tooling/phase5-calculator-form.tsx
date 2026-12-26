@@ -243,6 +243,7 @@ export function Phase5CalculatorForm({ kind, tool }: Phase5CalculatorFormProps) 
             <ResultPanel
               label={result.headline.label}
               value={formatMetric(result.headline)}
+              detail={result.detail}
               tone={result.tone}
             >
               <dl className="result-breakdown">

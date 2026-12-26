@@ -1,4 +1,4 @@
-import { daysBetweenIsoDates, isIsoDate } from './effective-dated';
+import { currentIndiaIsoDate, daysBetweenIsoDates, isIsoDate } from './effective-dated';
 
 export const REGULATED_UTILITIES_FEATURE_FLAG = 'regulated-utilities-wave';
 export const REGULATED_UTILITIES_KILL_SWITCH_ENV = 'NEXT_PUBLIC_REGULATED_UTILITIES_KILL_SWITCH';
@@ -23,7 +23,7 @@ export const regulatedPolicyReviews: Record<
 export type RegulatedPolicyState = 'fresh' | 'stale' | 'future' | 'withdrawn' | 'invalid';
 
 export function currentIsoDate() {
-  return new Date().toISOString().slice(0, 10);
+  return currentIndiaIsoDate();
 }
 
 export function regulatedPolicyState(

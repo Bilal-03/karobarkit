@@ -82,7 +82,7 @@ export function DecisionWorkbench() {
         </button>{' '}
         <Link href="/workspace">Manage local workspace</Link>
       </div>
-      <div className="tool-grid">
+      <div className="tool-grid" style={{ marginTop: 20 }}>
         {scenarios.map((s, i) => (
           <section className="content-card" key={i} aria-label={`Scenario ${i + 1}`}>
             <h2>Scenario {i + 1}</h2>

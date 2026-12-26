@@ -180,7 +180,7 @@ export function GstCalculatorForm({ tool }: GstCalculatorFormProps) {
             error={rateError}
           />
           {!selectedRateIsCustom && (
-            <p className="context-note">Need 0%, 3%, 12%, 28% or 40%? Choose Custom.</p>
+            <p className="context-note">Need 0%, 3%, 40% (or legacy pre-Sep 2025 12%/28%)? Choose Custom.</p>
           )}
           {selectedRateIsCustom && (
             <>

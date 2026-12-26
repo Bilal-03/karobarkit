@@ -327,7 +327,7 @@ export function UtilityCalculatorForm({ kind, tool }: UtilityCalculatorFormProps
         ? {
             destination: '/tools/gst-calculator',
             sourceKind: 'discount-to-gst',
-            values: { amount: (result as DiscountResult).finalPrice },
+            values: { amount: Number((result as DiscountResult).finalPrice).toFixed(2) },
           }
         : kind === 'fuel-expense'
           ? {
@@ -620,7 +620,8 @@ export function UtilityCalculatorForm({ kind, tool }: UtilityCalculatorFormProps
                   error={getFieldError(errors, 'mileageUnit')}
                 >
                   <option value="km-per-litre">Kilometres per litre</option>
-                  <option value="miles-per-gallon">Miles per gallon</option>
+                  <option value="miles-per-gallon">Miles per gallon (US)</option>
+                  <option value="miles-per-gallon-uk">Miles per gallon (UK / Imperial)</option>
                 </SelectField>
                 <InputField
                   id="fuelPricePerLitre"

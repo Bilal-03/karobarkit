@@ -53,19 +53,20 @@ function labelForEntropy(entropyBits: number): PasswordStrengthResult['label'] {
 
 export function estimatePasswordStrength(password: string): PasswordStrengthResult {
   const feedback: string[] = [];
+  const length = Array.from(password).length;
   const poolSize =
     (/[a-z]/u.test(password) ? 26 : 0) +
     (/[A-Z]/u.test(password) ? 26 : 0) +
     (/\d/u.test(password) ? 10 : 0) +
-    (/[^A-Za-z0-9]/u.test(password) ? 28 : 0);
-  const entropyBits = password.length * (poolSize > 0 ? Math.log2(poolSize) : 0);
-  if (password.length < 12) feedback.push('Use at least 12 characters for a stronger estimate.');
+    (/[^A-Za-z0-9]/u.test(password) ? symbols.length : 0);
+  const entropyBits = length * (poolSize > 0 ? Math.log2(poolSize) : 0);
+  if (length < 12) feedback.push('Use at least 12 characters for a stronger estimate.');
   if (!/[a-z]/u.test(password)) feedback.push('Add lowercase letters.');
   if (!/[A-Z]/u.test(password)) feedback.push('Add uppercase letters.');
   if (!/\d/u.test(password)) feedback.push('Add numbers.');
   if (!/[^A-Za-z0-9]/u.test(password)) feedback.push('Add symbols.');
   if (/(.)\1{2,}/u.test(password)) feedback.push('Avoid repeated characters.');
-  const commonPattern = /^(?:password|qwerty|letmein|admin|welcome)/iu.test(password);
+  const commonPattern = /(?:password|p@ssw0?rd|qwerty|letmein|admin|welcome|123456)/iu.test(password);
   if (commonPattern) {
     feedback.push('Avoid common password patterns.');
   }

@@ -131,31 +131,46 @@ describe('regulated utility calculation contracts', () => {
       TODAY,
     );
     expect(slm.annualDepreciation).toBe('19000');
-    expect(() =>
-      calculateDepreciation(
-        {
-          mode: 'companies-act',
-          assetCost: '100000',
-          residualValue: '5000',
-          usefulLifeYears: '5',
-          openingWdv: '',
-          ratePercent: '',
-          daysInService: '365',
-          method: 'wdv',
-        },
-        TODAY,
-      ),
-    ).toThrow(/straight-line/i);
+    const wdv = calculateDepreciation(
+      {
+        mode: 'companies-act',
+        assetCost: '100000',
+        residualValue: '5000',
+        usefulLifeYears: '5',
+        openingWdv: '',
+        ratePercent: '',
+        daysInService: '365',
+        method: 'wdv',
+      },
+      TODAY,
+    );
+    expect(Number(wdv.annualDepreciation)).toBeGreaterThan(40000);
     expect(
       calculateDepreciation(
         {
           mode: 'income-tax',
-          assetCost: '100000',
+          assetCost: '0',
           residualValue: '0',
           usefulLifeYears: '',
           openingWdv: '80000',
           ratePercent: '15',
           daysInService: '365',
+          method: 'wdv',
+        },
+        TODAY,
+      ).annualDepreciation,
+    ).toBe('12000');
+    // Statutory Sec 32: <180 days half-rate applies ONLY to new additions, never opening WDV.
+    expect(
+      calculateDepreciation(
+        {
+          mode: 'income-tax',
+          assetCost: '0',
+          residualValue: '0',
+          usefulLifeYears: '',
+          openingWdv: '80000',
+          ratePercent: '15',
+          daysInService: '179',
           method: 'wdv',
         },
         TODAY,
@@ -175,12 +190,12 @@ describe('regulated utility calculation contracts', () => {
         },
         TODAY,
       ).annualDepreciation,
-    ).toBe('6000');
+    ).toBe('19500');
     expect(
       calculateDepreciation(
         {
           mode: 'income-tax',
-          assetCost: '100000',
+          assetCost: '0',
           residualValue: '0',
           usefulLifeYears: '',
           openingWdv: '80000',

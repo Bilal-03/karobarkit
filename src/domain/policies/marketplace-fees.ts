@@ -1,4 +1,5 @@
 import type { SourceReference } from '@/domain/registry/types';
+import { parseDecimal } from '@/domain/formatting/decimal';
 
 import { addIsoDays, compareIsoDates, isIsoDate, type EffectiveDatedStatus } from './effective-dated';
 
@@ -83,6 +84,7 @@ export const MARKETPLACE_POLICY_BUNDLE: readonly MarketplaceFeePolicy[] = [
     id: 'amazon-india-fees-2026-03-16-v1',
     kind: 'amazon',
     effectiveFrom: '2026-03-16',
+    effectiveTo: '2026-09-06',
     lastVerifiedOn: MARKETPLACE_POLICY_AS_OF,
     reviewIntervalDays: MARKETPLACE_POLICY_REVIEW_INTERVAL_DAYS,
     sourceIds: ['amazon-india-fees-2026'],
@@ -231,6 +233,56 @@ export const MARKETPLACE_POLICY_BUNDLE: readonly MarketplaceFeePolicy[] = [
             '501-1000': null,
             'above-1000': null,
           },
+        },
+      },
+    },
+  },
+  {
+    id: 'amazon-india-fees-2026-09-07-v2',
+    kind: 'amazon',
+    effectiveFrom: '2026-09-07',
+    lastVerifiedOn: '2026-12-26',
+    reviewIntervalDays: MARKETPLACE_POLICY_REVIEW_INTERVAL_DAYS,
+    sourceIds: ['amazon-india-fees-2026'],
+    status: 'active',
+    feeGstRatePercent: '18',
+    amazon: {
+      closingFees: {
+        fba: { 'under-300': null, '301-500': null, '501-1000': null, 'above-1000': null },
+        'easy-ship': { 'under-300': null, '301-500': null, '501-1000': null, 'above-1000': null },
+        'self-ship': { 'under-300': null, '301-500': null, '501-1000': null, 'above-1000': null },
+      },
+      // Sep 7, 2026 revision: +₹1 (≤₹500) / +₹3 (>₹500) on FBA & Easy Ship; Self-Ship unchanged.
+      closingFeesByCategory: {
+        sandals: {
+          fba: { 'under-300': null, '301-500': null, '501-1000': null, 'above-1000': null },
+          'easy-ship': { 'under-300': '2', '301-500': '23', '501-1000': null, 'above-1000': null },
+          'self-ship': { 'under-300': null, '301-500': null, '501-1000': null, 'above-1000': null },
+        },
+        'apparel-shorts': {
+          fba: { 'under-300': null, '301-500': '15', '501-1000': null, 'above-1000': null },
+          'easy-ship': { 'under-300': null, '301-500': null, '501-1000': null, 'above-1000': null },
+          'self-ship': { 'under-300': null, '301-500': null, '501-1000': null, 'above-1000': null },
+        },
+        'apparel-shirts': {
+          fba: { 'under-300': null, '301-500': null, '501-1000': null, 'above-1000': null },
+          'easy-ship': { 'under-300': null, '301-500': null, '501-1000': null, 'above-1000': null },
+          'self-ship': { 'under-300': null, '301-500': '26', '501-1000': null, 'above-1000': null },
+        },
+        beverages: {
+          fba: { 'under-300': '27', '301-500': null, '501-1000': null, 'above-1000': null },
+          'easy-ship': { 'under-300': null, '301-500': null, '501-1000': null, 'above-1000': null },
+          'self-ship': { 'under-300': null, '301-500': null, '501-1000': null, 'above-1000': null },
+        },
+        facewash: {
+          fba: { 'under-300': null, '301-500': null, '501-1000': null, 'above-1000': null },
+          'easy-ship': { 'under-300': null, '301-500': null, '501-1000': null, 'above-1000': null },
+          'self-ship': { 'under-300': '20', '301-500': null, '501-1000': null, 'above-1000': null },
+        },
+        other: {
+          fba: { 'under-300': null, '301-500': null, '501-1000': null, 'above-1000': null },
+          'easy-ship': { 'under-300': null, '301-500': null, '501-1000': null, 'above-1000': null },
+          'self-ship': { 'under-300': null, '301-500': null, '501-1000': null, 'above-1000': null },
         },
       },
     },
@@ -455,9 +507,9 @@ export function getMarketplacePolicyFreshness(
 }
 
 export function getMarketplacePriceBand(price: string): MarketplacePriceBand {
-  const numericPrice = Number(price);
-  if (numericPrice <= 300) return 'under-300';
-  if (numericPrice <= 500) return '301-500';
-  if (numericPrice <= 1000) return '501-1000';
+  const numericPrice = parseDecimal(price);
+  if (numericPrice.lte(300)) return 'under-300';
+  if (numericPrice.lte(500)) return '301-500';
+  if (numericPrice.lte(1000)) return '501-1000';
   return 'above-1000';
 }

@@ -5,13 +5,24 @@ import {
   getHraPolicy,
   getHraPolicyFreshness,
   HRA_POLICY_ASSESSMENT_YEAR,
+  HRA_POLICY_TY_2026_27,
   type HraPolicyVersion,
 } from '@/domain/policies/income-tax';
 
 import { CalculationInputError, type FieldError, type ValidationResult } from './types';
 
 export const hraTaxRegimes = ['old', 'new'] as const;
-export const hraCityTypes = ['mumbai', 'kolkata', 'delhi', 'chennai', 'other'] as const;
+export const hraCityTypes = [
+  'mumbai',
+  'kolkata',
+  'delhi',
+  'chennai',
+  'bengaluru',
+  'hyderabad',
+  'pune',
+  'ahmedabad',
+  'other',
+] as const;
 export const hraAccommodationStatuses = ['rented', 'owned-or-no-rent'] as const;
 export const hraPeriodPatterns = ['stable', 'changed'] as const;
 
@@ -79,16 +90,19 @@ export const hraCalculatorInputSchema = z.object({
 export const hraCalculatorFields: HraFieldConfig[] = [
   {
     name: 'assessmentYear',
-    label: 'Assessment year',
-    help: 'This first controlled policy bundle supports AY 2026-27 (financial year 2025-26).',
+    label: 'Tax / assessment year',
+    help: 'AY 2026-27 (FY 2025-26) uses the 4-city Rule 2A list. Tax Year 2026-27 (FY 2026-27) uses the 8-city list under Income-tax Rules, 2026.',
     defaultValue: HRA_POLICY_ASSESSMENT_YEAR,
     type: 'select',
-    options: [{ value: HRA_POLICY_ASSESSMENT_YEAR, label: 'AY 2026-27 · FY 2025-26' }],
+    options: [
+      { value: HRA_POLICY_ASSESSMENT_YEAR, label: 'AY 2026-27 · FY 2025-26 (4 metro cities)' },
+      { value: HRA_POLICY_TY_2026_27, label: 'Tax Year 2026-27 · FY 2026-27 (8 metro cities)' },
+    ],
   },
   {
     name: 'taxRegime',
     label: 'Tax regime',
-    help: 'HRA exemption under section 10(13A) is available under the old regime, not the new regime.',
+    help: 'HRA exemption is available under the old regime, not the new regime.',
     defaultValue: 'old',
     type: 'select',
     options: [
@@ -99,7 +113,7 @@ export const hraCalculatorFields: HraFieldConfig[] = [
   {
     name: 'cityType',
     label: 'City category',
-    help: 'The 50% cap is limited to Mumbai, Kolkata, Delhi and Chennai under Rule 2A; all other locations use 40%.',
+    help: 'Mumbai, Kolkata, Delhi & Chennai always qualify for 50%. Bengaluru, Hyderabad, Pune & Ahmedabad qualify for 50% from FY 2026-27 (40% in FY 2025-26).',
     defaultValue: 'other',
     type: 'select',
     options: [
@@ -107,6 +121,10 @@ export const hraCalculatorFields: HraFieldConfig[] = [
       { value: 'kolkata', label: 'Kolkata · 50% salary cap' },
       { value: 'delhi', label: 'Delhi · 50% salary cap' },
       { value: 'chennai', label: 'Chennai · 50% salary cap' },
+      { value: 'bengaluru', label: 'Bengaluru · 50% from FY 2026-27' },
+      { value: 'hyderabad', label: 'Hyderabad · 50% from FY 2026-27' },
+      { value: 'pune', label: 'Pune · 50% from FY 2026-27' },
+      { value: 'ahmedabad', label: 'Ahmedabad · 50% from FY 2026-27' },
       { value: 'other', label: 'Other location · 40% salary cap' },
     ],
   },
@@ -222,14 +240,14 @@ export function validateHraCalculatorInput(input: HraCalculatorInput): Validatio
       message: 'No reviewed HRA policy is available for that assessment year.',
     });
   }
-  if (normalized.accommodationStatus !== 'rented') {
+  if (normalized.taxRegime === 'old' && normalized.accommodationStatus !== 'rented') {
     errors.push({
       field: 'accommodationStatus',
       code: 'unsupported_eligibility',
       message: 'HRA exemption is not illustrated for own-house or no-rent cases.',
     });
   }
-  if (normalized.periodPattern !== 'stable') {
+  if (normalized.taxRegime === 'old' && normalized.periodPattern !== 'stable') {
     errors.push({
       field: 'periodPattern',
       code: 'unsupported_period_pattern',
@@ -282,31 +300,36 @@ export function calculateHra(input: HraCalculatorInput): HraCalculationResult {
   const salaryBase = basic.plus(da).plus(turnoverBasedCommission);
   const rentLessTenPercent = rent.minus(salaryBase.times(parseDecimal(policy.rentReductionPercent).div(100)));
   const rentCondition = maxZero(rentLessTenPercent);
-  const salaryCapPercent = ['mumbai', 'kolkata', 'delhi', 'chennai'].includes(value.cityType)
-    ? policy.metroSalaryPercent
-    : policy.nonMetroSalaryPercent;
+  const isMetro = policy.metroCities.includes(value.cityType);
+  const salaryCapPercent = isMetro ? policy.metroSalaryPercent : policy.nonMetroSalaryPercent;
   const salaryCap = salaryBase.times(parseDecimal(salaryCapPercent).div(100));
-  const exemption = value.taxRegime === 'old' ? minDecimal(hra, rentCondition, salaryCap) : parseDecimal('0');
+  const rawExemption =
+    value.taxRegime === 'old' ? minDecimal(hra, rentCondition, salaryCap) : parseDecimal('0');
+  const exemption = rawExemption.toDecimalPlaces(2);
   const taxableHra = hra.minus(exemption);
   const status = value.taxRegime === 'old' ? 'eligible-rule' : 'not-available-under-regime';
+  const cityLabel =
+    value.cityType === 'other'
+      ? 'Other location'
+      : value.cityType.charAt(0).toUpperCase() + value.cityType.slice(1);
   const detail =
     value.taxRegime === 'old'
-      ? 'This is the lowest-of-three HRA exemption illustration under the selected assessment-year policy.'
-      : 'HRA exemption under section 10(13A) is not available in the new tax regime; this view reports no exemption under that rule.';
+      ? 'Lowest-of-three HRA exemption under the selected year rules. Landlord PAN is required if annual rent exceeds ₹1,00,000.'
+      : 'HRA exemption is not available in the new tax regime; this view reports ₹0 exemption.';
   const details = [
     { ...currency(salaryBase.toFixed(2)), label: 'Basic salary + eligible DA + turnover commission' },
     { ...currency(hra.toFixed(2)), label: 'Actual HRA received' },
     { ...currency(rentCondition.toFixed(2)), label: 'Rent paid − 10% of salary' },
     {
       ...currency(salaryCap.toFixed(2)),
-      label: `${salaryCapPercent}% of salary (${['mumbai', 'kolkata', 'delhi', 'chennai'].includes(value.cityType) ? value.cityType : 'other location'})`,
+      label: `${salaryCapPercent}% of salary (${cityLabel})`,
     },
     { ...currency(taxableHra.toFixed(2)), label: 'HRA not exempt under this view' },
   ];
   const exportRows = [{ ...currency(exemption.toFixed(2)), label: 'Estimated HRA exemption' }, ...details];
   return {
     policy,
-    policyFreshness: getHraPolicyFreshness(),
+    policyFreshness: getHraPolicyFreshness(undefined, value.assessmentYear),
     headline: { label: 'Estimated HRA exemption', value: exemption.toFixed(2), format: 'currency' },
     tone: exemption.gt(0) ? 'positive' : 'neutral',
     detail,

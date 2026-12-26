@@ -436,7 +436,7 @@ export const msmeInterestTool = createRegulatedTool<MsmeInterestInput, MsmeInter
     agreedPaymentDays: '45',
     agreementBasis: 'written-agreement',
     paymentDate: '2026-08-11',
-    bankRatePercent: '6.5',
+    bankRatePercent: '6.25',
     bankRateEffectiveOn: '2026-05-01',
     enterpriseType: 'micro',
   },

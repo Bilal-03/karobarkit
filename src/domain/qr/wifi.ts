@@ -85,7 +85,11 @@ export function validateWifiInput(input: WifiInput): ValidationResult<WifiInput>
   }
   return {
     success: true,
-    data: { ...parsed.data, ssid: parsed.data.ssid.trim() },
+    data: {
+      ...parsed.data,
+      ssid: parsed.data.ssid.trim(),
+      password: parsed.data.security === 'nopass' ? '' : parsed.data.password,
+    },
   };
 }
 
@@ -96,8 +100,14 @@ export function calculateWifi(input: WifiInput): WifiResult {
     throw new QrInputError(firstError.field, firstError.code, firstError.message);
   }
   const value = validation.data;
-  const payload = `WIFI:T:${value.security};S:${escapeWifiValue(value.ssid)};P:${escapeWifiValue(value.password)};H:${value.hidden ? 'true' : 'false'};;`;
-  return { payload, security: value.security, ssid: value.ssid, passwordPresent: Boolean(value.password) };
+  const passwordSegment = value.security === 'nopass' ? '' : `P:${escapeWifiValue(value.password)};`;
+  const payload = `WIFI:T:${value.security};S:${escapeWifiValue(value.ssid)};${passwordSegment}H:${value.hidden ? 'true' : 'false'};;`;
+  return {
+    payload,
+    security: value.security,
+    ssid: value.ssid,
+    passwordPresent: value.security !== 'nopass' && Boolean(value.password),
+  };
 }
 
 export { escapeWifiValue };

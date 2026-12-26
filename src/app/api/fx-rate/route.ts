@@ -4,16 +4,13 @@ import {
   supportedCurrencyCodes,
   type SupportedCurrencyCode,
 } from '@/domain/calculations/regulated-utilities';
+import { currentIndiaIsoDate, isIsoDate } from '@/domain/policies/effective-dated';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 function isSupportedCurrency(value: string | null): value is SupportedCurrencyCode {
   return Boolean(value && supportedCurrencyCodes.includes(value as SupportedCurrencyCode));
-}
-
-function isIsoDate(value: unknown): value is string {
-  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/u.test(value);
 }
 
 async function fetchJsonWithTimeout(url: string, timeoutMs = 4_000) {
@@ -81,7 +78,7 @@ export async function GET(request: NextRequest) {
       { status: 400, headers: { 'Cache-Control': 'no-store' } },
     );
   }
-  const today = new Date().toISOString().slice(0, 10);
+  const today = currentIndiaIsoDate();
   if (from === to) {
     return Response.json(
       {

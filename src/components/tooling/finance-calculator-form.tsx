@@ -271,6 +271,7 @@ export function FinanceCalculatorForm({ kind, tool }: FinanceCalculatorFormProps
             <ResultPanel
               label={result.headline.label}
               value={formatMetric(result.headline)}
+              detail={result.detail}
               tone={result.tone}
             >
               <dl className="result-breakdown">
@@ -324,10 +325,7 @@ export function FinanceCalculatorForm({ kind, tool }: FinanceCalculatorFormProps
                       </tr>
                     </thead>
                     <tbody>
-                      {[
-                        ...result.schedule.slice(0, 3),
-                        ...(result.schedule.length > 3 ? [result.schedule.at(-1)!] : []),
-                      ].map((row, index) => (
+                      {result.schedule.slice(0, 3).map((row, index) => (
                         <tr key={`${row.period}-${index}`}>
                           <td>{row.period}</td>
                           <td>{formatIndianCurrency(row.payment)}</td>
@@ -336,6 +334,22 @@ export function FinanceCalculatorForm({ kind, tool }: FinanceCalculatorFormProps
                           <td>{formatIndianCurrency(row.balance)}</td>
                         </tr>
                       ))}
+                      {result.schedule.length > 4 ? (
+                        <tr aria-hidden="true">
+                          <td colSpan={5} style={{ textAlign: 'center', opacity: 0.6 }}>
+                            … {result.schedule.length - 4} more months …
+                          </td>
+                        </tr>
+                      ) : null}
+                      {result.schedule.length > 3 ? (
+                        <tr key={`${result.schedule.at(-1)!.period}-last`}>
+                          <td>{result.schedule.at(-1)!.period}</td>
+                          <td>{formatIndianCurrency(result.schedule.at(-1)!.payment)}</td>
+                          <td>{formatIndianCurrency(result.schedule.at(-1)!.interest)}</td>
+                          <td>{formatIndianCurrency(result.schedule.at(-1)!.principal)}</td>
+                          <td>{formatIndianCurrency(result.schedule.at(-1)!.balance)}</td>
+                        </tr>
+                      ) : null}
                     </tbody>
                   </table>
                 </div>

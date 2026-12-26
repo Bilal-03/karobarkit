@@ -97,9 +97,18 @@ export function validateCagrInput(input: CagrInput): ValidationResult<CagrInput>
 }
 
 export function calculateCagr(input: CagrInput): CagrResult {
-  const beginning = parseDecimal(input.beginningValue);
-  const ending = parseDecimal(input.endingValue);
-  const years = parseDecimal(input.years);
+  const validation = validateCagrInput(input);
+  if (!validation.success) {
+    const first = validation.errors[0];
+    throw new CalculationInputError(
+      first?.field ?? 'form',
+      first?.code ?? 'invalid_input',
+      first?.message ?? 'Check the highlighted fields.',
+    );
+  }
+  const beginning = parseDecimal(validation.data.beginningValue);
+  const ending = parseDecimal(validation.data.endingValue);
+  const years = parseDecimal(validation.data.years);
 
   if (beginning.lte(0)) {
     throw new CalculationInputError(

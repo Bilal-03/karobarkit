@@ -1,7 +1,7 @@
 import Decimal from 'decimal.js';
 import { z } from 'zod';
 
-import { decimalToString, parseDecimal } from '@/domain/formatting/decimal';
+import { parseDecimal } from '@/domain/formatting/decimal';
 import { type ValidationResult } from '@/domain/calculations/types';
 
 import { QrInputError } from './types';
@@ -10,7 +10,7 @@ export const UPI_NOTE_MAX_LENGTH = 80;
 export const UPI_PAYEE_NAME_MAX_LENGTH = 100;
 export const UPI_AMOUNT_MAX = '999999999999.99';
 
-const upiIdPattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,255}@[A-Za-z][A-Za-z0-9.-]{0,63}$/;
+const upiIdPattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,255}@[A-Za-z][A-Za-z0-9-]{0,62}(?:\.[A-Za-z0-9-]+)*$/;
 const controlCharacterPattern = /[\u0000-\u001F\u007F]/u;
 
 export const upiInputSchema = z
@@ -84,11 +84,14 @@ export const upiInputSchema = z
       }
     }
 
-    if (Array.from(note).length > UPI_NOTE_MAX_LENGTH) {
+    if (
+      Array.from(note).length > UPI_NOTE_MAX_LENGTH ||
+      new TextEncoder().encode(note).length > UPI_NOTE_MAX_LENGTH
+    ) {
       context.addIssue({
         code: 'custom',
         path: ['note'],
-        message: `Keep the payment note to ${UPI_NOTE_MAX_LENGTH} characters or fewer.`,
+        message: `Keep the payment note to ${UPI_NOTE_MAX_LENGTH} bytes / ASCII characters or fewer.`,
       });
     } else if (controlCharacterPattern.test(note)) {
       context.addIssue({
@@ -114,7 +117,7 @@ function normalizedUpiInput(input: UpiInput): UpiInput {
   return {
     payeeName: input.payeeName.trim(),
     upiId: input.upiId.trim(),
-    amount: amount.length > 0 ? decimalToString(parseDecimal(amount)) : '',
+    amount: amount.length > 0 ? parseDecimal(amount).toFixed(2) : '',
     note: input.note.trim(),
   };
 }

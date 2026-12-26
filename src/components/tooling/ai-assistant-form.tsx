@@ -310,7 +310,11 @@ export function AIAssistantForm({ kind, tool }: AIAssistantFormProps) {
                 {result.provider === 'deterministic-fallback' ? 'Local template' : 'AI ideas'}
               </span>
             </div>
-            <p className="ai-assistant-summary">{result.summary}</p>
+            <p className="ai-assistant-summary">
+              {result.suggestions.length > 0
+                ? result.summary.replace(/^\d+\s+options/iu, `${result.suggestions.length} options`)
+                : result.summary}
+            </p>
             {result.suggestions.length > 0 ? (
               <ul className="plain-list name-suggestions">
                 {result.suggestions.map((suggestion) => (
@@ -334,7 +338,7 @@ export function AIAssistantForm({ kind, tool }: AIAssistantFormProps) {
               </Button>
               <Button
                 type="button"
-                variant="ghost"
+                variant="secondary"
                 onClick={() => downloadDraft(kind, result, editableDraft)}
               >
                 Download CSV

@@ -79,7 +79,7 @@ describe('Phase 5 startup and marketplace calculations', () => {
       preMoneyValuation: '24000000',
       investmentAmount: '6000000',
     });
-    expect(valuation.headline.value).toBe('18000000–30000000');
+    expect(valuation.headline.value).toBe('₹1,80,00,000–₹3,00,00,000');
     const dilution = calculatePhase5('equity-dilution', {
       preMoneyValuation: '24000000',
       investmentAmount: '6000000',
@@ -186,8 +186,8 @@ describe('Phase 5 startup and marketplace calculations', () => {
     expect(flipkart.policy?.id).toBe('flipkart-seller-fees-2026-01-01-v1');
     expect(flipkart.details.find((metric) => metric.label === 'Fixed/closing fee')?.value).toBe('55');
     expect(flipkart.details.find((metric) => metric.label === 'Contribution margin')?.value).toBe('34.999');
-    expect(flipkart.details.find((metric) => metric.label === 'Collection mode')?.value).toBe('prepaid');
-    expect(flipkart.details.find((metric) => metric.label === 'Category context')?.value).toBe('fashion');
+    expect(flipkart.details.find((metric) => metric.label === 'Collection mode')?.value).toBe('Prepaid');
+    expect(flipkart.details.find((metric) => metric.label === 'Category')?.value).toBe('Fashion');
   });
 
   it('covers category and price-band boundaries for every bundled marketplace example', () => {
@@ -218,10 +218,10 @@ describe('Phase 5 startup and marketplace calculations', () => {
     }
 
     const flipkartBands = [
-      ['300', 'under-300', '14', '16'],
-      ['301', '301-500', '14', '16'],
-      ['501', '501-1000', '30', '30'],
-      ['1001', 'above-1000', '50', '55'],
+      ['300', 'Up to ₹300', '14', '16'],
+      ['301', '₹301–₹500', '14', '16'],
+      ['501', '₹501–₹1,000', '30', '30'],
+      ['1001', 'Above ₹1,000', '50', '55'],
     ] as const;
     for (const [salePrice, band, fbf, nfbf] of flipkartBands) {
       for (const [fulfillment, expected] of [

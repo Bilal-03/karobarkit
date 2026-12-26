@@ -420,13 +420,14 @@ function GenericTaxForm({
             <div className="calculator-result__heading">
               <div>
                 <p className="eyebrow">Your policy-scoped result</p>
-                <h2 id={`${kind}-calculator-result-title`}>{result.headline.label}</h2>
+                <h2 id={`${kind}-calculator-result-title`}>Calculation summary</h2>
               </div>
               <span className="result-status">Live · estimate</span>
             </div>
             <ResultPanel
               label={result.headline.label}
               value={formatMetric(result.headline)}
+              detail={result.detail}
               tone={result.tone}
             >
               <dl className="result-breakdown">

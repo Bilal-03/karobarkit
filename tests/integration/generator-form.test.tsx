@@ -70,7 +70,7 @@ describe('generator form integration', () => {
     await user.click(screen.getByRole('button', { name: 'Generate UPI standee' }));
 
     expect(await screen.findByTestId('upi-payment-uri')).toHaveTextContent(
-      'upi://pay?pa=ravi.shop%40bank&pn=Ravi%20%26%20Sons&am=125.5&cu=INR&tn=Order%20%231%20%26%20tea',
+      'upi://pay?pa=ravi.shop%40bank&pn=Ravi%20%26%20Sons&am=125.50&cu=INR&tn=Order%20%231%20%26%20tea',
     );
     expect(screen.getByText(/not proof that the account exists/)).toBeInTheDocument();
     expect(await screen.findByTestId('qr-preview')).toBeInTheDocument();

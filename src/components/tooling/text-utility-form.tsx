@@ -195,14 +195,14 @@ export function TextUtilityForm({ kind, tool }: TextUtilityFormProps) {
                   />
                 </>
               ) : (
-                <TextareaField
+                <InputField
                   id="strengthInput"
                   label="Password to assess"
+                  type="password"
                   help="Assessment is local and the value is never copied, stored or sent to analytics."
                   value={stringValue(values, 'strengthInput')}
                   onChange={(event) => updateValue('strengthInput', event.target.value)}
                   error={getFieldError(errors, 'strengthInput')}
-                  rows={3}
                   autoComplete="off"
                   required
                 />
@@ -253,7 +253,7 @@ export function TextUtilityForm({ kind, tool }: TextUtilityFormProps) {
                 <dd>{formatIndianNumber(wordResult.characters)}</dd>
               </div>
               <div>
-                <dt>Without spaces</dt>
+                <dt>Without whitespace</dt>
                 <dd>{formatIndianNumber(wordResult.charactersWithoutSpaces)}</dd>
               </div>
               <div>
@@ -263,6 +263,16 @@ export function TextUtilityForm({ kind, tool }: TextUtilityFormProps) {
               <div>
                 <dt>Paragraphs</dt>
                 <dd>{formatIndianNumber(wordResult.paragraphs)}</dd>
+              </div>
+              <div>
+                <dt>Est. reading time</dt>
+                <dd>
+                  {wordResult.words === 0
+                    ? '0 sec'
+                    : wordResult.words < 200
+                      ? `${Math.max(1, Math.round((wordResult.words / 200) * 60))} sec`
+                      : `${Math.ceil(wordResult.words / 200)} min`}
+                </dd>
               </div>
             </dl>
           </>

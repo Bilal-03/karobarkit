@@ -18,10 +18,10 @@ describe('tax calculator form integration', () => {
     await user.click(screen.getByRole('button', { name: 'Fill example' }));
     fireEvent.change(document.getElementById('salaryIncome')!, { target: { value: '1800000' } });
     await user.click(screen.getByRole('button', { name: 'Calculate estimate' }));
-    expect(await screen.findByText('Health and education cess')).toBeInTheDocument();
+    expect(await screen.findByText('Health and education cess (4%)')).toBeInTheDocument();
     expect(screen.getByText('₹6,400.00')).toBeInTheDocument();
     expect(screen.getByText('₹1,66,400.00', { selector: '.result-panel__value' })).toBeInTheDocument();
-    expect(screen.getByText('Estimated balance after credit')).toBeInTheDocument();
+    expect(screen.getByText('Estimated balance payable')).toBeInTheDocument();
   });
 
   it('calculates HRA using bundled rules after the review date', async () => {

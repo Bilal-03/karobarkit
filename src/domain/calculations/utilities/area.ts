@@ -59,6 +59,14 @@ const bighaSquareFeet: Record<AreaRegion, Decimal> = {
   assam: new Decimal(14400),
 };
 
+const kathasPerBigha: Record<AreaRegion, Decimal> = {
+  'north-india': new Decimal(20),
+  'uttar-pradesh': new Decimal(20),
+  bihar: new Decimal(20),
+  'west-bengal': new Decimal(20),
+  assam: new Decimal(5),
+};
+
 export const areaInputSchema = z.object({
   value: z.string(),
   fromUnit: z.enum(areaUnits),
@@ -89,7 +97,7 @@ function metresPerUnit(unit: AreaUnit, region: AreaRegion | undefined) {
   }
   if (unit === 'katha') {
     if (!region) throw new CalculationInputError('region', 'required', 'Choose a region for katha.');
-    return bighaSquareFeet[region].div(20).times(squareMetresPerUnit.sqft);
+    return bighaSquareFeet[region].div(kathasPerBigha[region]).times(squareMetresPerUnit.sqft);
   }
   return squareMetresPerUnit[unit];
 }
@@ -130,8 +138,8 @@ export function calculateArea(input: AreaInput): AreaResult {
     fromUnit: validation.data.fromUnit,
     toUnit: validation.data.toUnit,
     region,
-    convertedValue: decimalToString(converted),
-    conversionFactor: decimalToString(factor),
+    convertedValue: decimalToString(converted.toDecimalPlaces(6, Decimal.ROUND_HALF_UP)),
+    conversionFactor: decimalToString(factor.toDecimalPlaces(6, Decimal.ROUND_HALF_UP)),
     regionalWarning: region
       ? 'Bigha and katha vary by locality. This result uses the selected reference definition; verify the local land record before relying on it.'
       : null,

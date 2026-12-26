@@ -27,18 +27,6 @@ export function validatePdfOperationInput(input: PdfOperationInput): ValidationR
       success: false,
       errors: [{ field: 'form', code: 'invalid_input', message: 'Choose Merge or Split.' }],
     };
-  if (parsed.data.mode === 'split' && !parsed.data.splitPages.trim()) {
-    return {
-      success: false,
-      errors: [
-        {
-          field: 'splitPages',
-          code: 'required',
-          message: 'Enter pages such as 1, 3-4 or leave blank to export every page.',
-        },
-      ],
-    };
-  }
   return { success: true, data: parsed.data };
 }
 

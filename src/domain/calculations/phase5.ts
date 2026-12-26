@@ -10,6 +10,7 @@ import {
   type MarketplacePolicyFreshness,
 } from '@/domain/policies/marketplace-fees';
 import { decimalToString, parseDecimal } from '@/domain/formatting/decimal';
+import { formatIndianCurrency } from '@/domain/formatting/indian';
 
 import { CalculationInputError, type FieldError, type ValidationResult } from './types';
 
@@ -465,7 +466,7 @@ export const phase5CalculatorFields: Record<Phase5CalculatorKind, Phase5FieldCon
       name: 'productCost',
       label: 'Product cost',
       help: 'Your product cost before marketplace fees.',
-      defaultValue: '500',
+      defaultValue: '120',
       format: 'money',
     },
     {
@@ -1386,25 +1387,27 @@ function calculateSaasMetrics(input: Phase5CalculatorInput) {
   const bridgedCustomers = priorCustomers.plus(newCustomers).minus(churnedCustomers);
   const customerBridgeVariance = customers.minus(bridgedCustomers);
   const details = [
-    metric('Measurement period', period.toString(), 'number'),
+    metric('Measurement period (months)', period.toString(), 'number'),
     metric('ARR', mrr.times(12), 'currency'),
-    metric('ARPU', arpu, 'currency'),
+    metric('ARPU / ARPA', arpu, 'currency'),
     metric('New MRR', newMrr, 'currency'),
     metric('MRR growth (window)', revenueGrowth, 'percentage'),
     metric('Annualized revenue growth', annualizedRevenueGrowth, 'percentage'),
     metric('Logo churn (window)', logoChurn, 'percentage'),
     metric('Monthly logo churn', monthlyLogoChurn, 'percentage'),
-    metric('GRR', grr, 'percentage'),
-    metric('NRR', nrr, 'percentage'),
+    metric(period.eq(1) ? 'GRR' : 'GRR (window)', grr, 'percentage'),
+    metric(period.eq(1) ? 'NRR' : 'NRR (window)', nrr, 'percentage'),
     metric('Rule of 40 illustration (annualized)', ruleOf40, 'percentage'),
   ];
   if (cac) details.push(metric('CAC', cac, 'currency'));
-  if (cacPayback) details.push(metric('CAC payback', cacPayback, 'number'));
+  if (cacPayback) details.push(metric('CAC payback (months)', cacPayback, 'number'));
   if (ltv) details.push(metric('Illustrated LTV', ltv, 'currency'));
   if (ltvToCac) details.push(metric('LTV:CAC', ltvToCac, 'multiple'));
   const warnings = [
     ...(period.eq(1)
-      ? []
+      ? [
+          'Annualizing a 1-month MRR jump can severely overstate Annualized growth and Rule of 40. Use a 3–12 month window when possible.',
+        ]
       : [
           'The window is normalized: revenue growth is annualized and logo churn/LTV use an equivalent monthly churn rate.',
         ]),
@@ -1415,7 +1418,7 @@ function calculateSaasMetrics(input: Phase5CalculatorInput) {
     ...(bridgeVariance.isZero()
       ? []
       : [
-          `The MRR bridge differs from the entered MRR by ${decimalToString(bridgeVariance)}; check new, expansion, contraction and churned MRR inputs.`,
+          `The MRR bridge differs from the entered MRR by ${formatIndianCurrency(bridgeVariance.toString())}; check new, expansion, contraction and churned MRR inputs.`,
         ]),
     ...(customerBridgeVariance.isZero()
       ? []
@@ -1446,7 +1449,7 @@ function calculateValuation(input: Phase5CalculatorInput) {
     'valuation',
     metric(
       'Scenario valuation range',
-      `${decimalToString(revenue.times(lowMultiple))}–${decimalToString(revenue.times(highMultiple))}`,
+      `${formatIndianCurrency(revenue.times(lowMultiple).toFixed(0), 0)}–${formatIndianCurrency(revenue.times(highMultiple).toFixed(0), 0)}`,
       'text',
     ),
     'neutral',
@@ -1482,13 +1485,17 @@ function calculateEquityDilution(input: Phase5CalculatorInput) {
   const founderPost = founder.times(scale);
   const existingInvestorPost = existingInvestor.times(scale);
   const otherPost = other.times(scale);
+  const effectivePreMoneyExPool = preMoney.minus(postMoney.times(optionPool).div(100));
   return makeResult(
     'equity-dilution',
     metric('New investor ownership', investor, 'percentage'),
     'neutral',
-    'This cap-table preview treats the option pool as a post-money target and dilutes existing holders pro rata. It does not issue securities or approve a corporate action.',
+    'Models a VC pre-money option pool sized as a % of post-money (existing holders absorb pool dilution). It does not issue securities or approve a corporate action.',
     [
-      metric('Pre-money valuation', preMoney, 'currency'),
+      metric('Pre-money valuation (headline)', preMoney, 'currency'),
+      ...(optionPool.gt(0)
+        ? [metric('Effective pre-money (ex-pool)', effectivePreMoneyExPool, 'currency')]
+        : []),
       metric('Investment', investment, 'currency'),
       metric('Post-money valuation', postMoney, 'currency'),
       metric('Founder after financing', founderPost, 'percentage'),
@@ -1543,7 +1550,7 @@ function calculateEsop(input: Phase5CalculatorInput) {
   if (illustrativeTax) details.push(metric('Illustrative tax on spread', illustrativeTax, 'currency'));
   if (capitalGain) details.push(metric('Illustrative capital gain before tax', capitalGain, 'currency'));
   const warnings = [
-    'FMV, vesting, exercise, plan terms and tax timing require the company’s approved ESOP documents and professional review.',
+    'FMV, vesting, exercise, plan terms and tax timing require the company’s approved ESOP documents. Eligible DPIIT-recognised startups may defer perquisite tax payment; consult a tax professional.',
   ];
   if (exercisedShares.isZero())
     warnings.push(
@@ -1662,22 +1669,42 @@ function calculateMarketplaceFees(
       : []),
   ];
   const category = input.category ?? '';
+  const humanizeSlug = (slug: string) => {
+    const map: Record<string, string> = {
+      'under-300': 'Up to ₹300',
+      '301-500': '₹301–₹500',
+      '501-1000': '₹501–₹1,000',
+      'above-1000': 'Above ₹1,000',
+      'apparel-shorts': 'Apparel (shorts)',
+      'apparel-shirts': 'Apparel (shirts)',
+      cod: 'Cash on delivery (COD)',
+      prepaid: 'Prepaid',
+      sandals: 'Sandals',
+      beverages: 'Beverages',
+      facewash: 'Facewash',
+      general: 'General',
+      fashion: 'Fashion',
+      home: 'Home',
+      other: 'Other',
+    };
+    return map[slug] ?? slug.replace(/-/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+  };
   return makeResult(
     kind,
     metric('Estimated contribution after fees', contribution, 'currency'),
     contribution.gte(0) ? 'positive' : 'negative',
-    `${kind === 'amazon-fees' ? 'Amazon' : 'Flipkart'} fee estimate using the selected policy snapshot and your overrides.`,
+    `${kind === 'amazon-fees' ? 'Amazon' : 'Flipkart'} fee estimate using the selected policy snapshot and your overrides. GST-registered sellers may claim GST on fees as ITC; TCS (0.5%) and TDS u/s 194-O (0.1%) affect payout cash flow separately.`,
     [
       metric('Sale price', salePrice, 'currency'),
       metric('Product cost', productCost, 'currency'),
-      metric('Category context', category, 'text'),
-      metric('Price band', band, 'text'),
+      metric('Category', humanizeSlug(category), 'text'),
+      metric('Price band', humanizeSlug(band), 'text'),
       ...(kind === 'amazon-fees'
         ? [metric('Referral fee', referralFee, 'currency')]
         : [
             metric('Commission fee', commissionFee, 'currency'),
             metric('Collection fee', collectionFee, 'currency'),
-            metric('Collection mode', input.paymentMode ?? '', 'text'),
+            metric('Collection mode', humanizeSlug(input.paymentMode ?? ''), 'text'),
           ]),
       metric('Fixed/closing fee', fixedFee, 'currency'),
       metric('Shipping fee', shipping, 'currency'),
