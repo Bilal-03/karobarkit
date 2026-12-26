@@ -87,7 +87,10 @@ describe('optional workspace', () => {
   });
 
   it('surfaces storage failures rather than claiming a save', () => {
-    const spy = vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+    const target = Object.prototype.hasOwnProperty.call(localStorage, 'setItem')
+      ? localStorage
+      : Storage.prototype;
+    const spy = vi.spyOn(target, 'setItem').mockImplementation(() => {
       throw new Error('Quota exceeded');
     });
     expect(() => writeWorkspace(blankWorkspace())).toThrow('Quota exceeded');
