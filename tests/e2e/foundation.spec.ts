@@ -30,10 +30,10 @@ const metadataRoutes = [
     title: 'Simple business paperwork, pricing and payments',
     h1: 'Everyday business, made simpler.',
   },
-  { path: '/tools', title: 'Business tools for India', h1: 'All tools' },
+  { path: '/tools', title: 'All business tools', h1: 'All tools' },
   {
     path: '/categories',
-    title: 'Business toolkit categories for India',
+    title: 'Tool categories',
     h1: 'Browse tools by business task',
   },
   {
@@ -65,67 +65,6 @@ const metadataRoutes = [
     h1: 'GST Invoice Generator',
   },
   {
-    path: '/categories/business',
-    title: 'Business tools',
-    h1: 'Business',
-  },
-  {
-    path: '/categories/gst-tax',
-    title: 'GST & Tax tools',
-    h1: 'GST & Tax',
-  },
-  {
-    path: '/categories/startup',
-    title: 'Startup tools',
-    h1: 'Startup',
-  },
-  {
-    path: '/categories/finance',
-    title: 'Finance tools',
-    h1: 'Finance',
-  },
-  {
-    path: '/categories/ecommerce',
-    title: 'E-commerce tools',
-    h1: 'E-commerce',
-  },
-  {
-    path: '/categories/hr-salary',
-    title: 'HR & Salary tools',
-    h1: 'HR & Salary',
-  },
-  {
-    path: '/categories/generators',
-    title: 'Generators tools',
-    h1: 'Generators',
-  },
-  {
-    path: '/categories/ai-tools',
-    title: 'AI Tools tools',
-    h1: 'AI Tools',
-  },
-  {
-    path: '/categories/daily-utilities',
-    title: 'Everyday Utilities tools',
-    h1: 'Everyday Utilities',
-  },
-  {
-    path: '/categories/retail-logistics',
-    title: 'Retail & Logistics tools',
-    h1: 'Retail & Logistics',
-  },
-  {
-    path: '/categories/marketing-digital',
-    title: 'Marketing & Digital tools',
-    h1: 'Marketing & Digital',
-  },
-  {
-    path: '/categories/media-files',
-    title: 'Media & Files tools',
-    h1: 'Media & Files',
-  },
-  { path: '/search', title: 'Search business tools', h1: 'Find the right tool for the job' },
-  {
     path: '/methodology',
     title: 'Methodology and review process',
     h1: 'A result should come with its working',
@@ -134,7 +73,7 @@ const metadataRoutes = [
   { path: '/gst-policy-version', title: 'GST policy version', h1: 'GST policy version' },
   { path: '/gst-source-verification', title: 'GST source verification', h1: 'GST source verification' },
   { path: '/sources', title: 'Sources and formula register', h1: 'Sources we can point to' },
-  { path: '/about', title: 'About KarobarKit', h1: 'Useful business tools, with fewer surprises' },
+  { path: '/about', title: 'About KarobarKit', h1: 'Everyday business tools, without the clutter' },
   { path: '/contact', title: 'Contact KarobarKit', h1: 'Tell us what would make this useful' },
   { path: '/faq', title: 'Frequently asked questions', h1: 'Questions, answered plainly' },
   { path: '/privacy', title: 'Privacy', h1: 'Private by default, clear by design' },
@@ -155,17 +94,16 @@ function escapeRegExp(value: string) {
 test.describe('foundation routes', () => {
   test('supports homepage, search, category and related-tool discovery', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('.tool-card--featured')).toHaveCount(6);
-    await field(page, 'What do you need to do?').fill('gst bill');
-    await page.getByRole('button', { name: 'Search tools' }).click();
+    await expect(page.locator('.business-task-card')).toHaveCount(6);
+    await page.getByRole('searchbox').fill('gst bill');
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await expect(page).toHaveURL(/\/tools\?q=gst\+bill/);
     await expect(page.getByRole('heading', { name: 'GST Invoice Generator' })).toBeVisible();
-    await page.getByRole('link', { name: 'GST Invoice Generator' }).click();
+    await page.getByRole('link', { name: /GST Invoice Generator/ }).click();
     await page.goto('/tools/gst-calculator');
     await expect(page).toHaveURL(/\/tools\/gst-calculator$/);
-    await Promise.all([
-      page.waitForURL(/\/categories\/gst-tax$/, { timeout: 30_000 }),
-      page.goto('/categories/gst-tax'),
-    ]);
+    await page.goto('/categories/gst-tax');
+    await expect(page).toHaveURL(/\/tools\?group=gst-salary/);
   });
 
   test('credits the creator and links to his professional profiles', async ({ page }, testInfo) => {
@@ -281,14 +219,14 @@ test.describe('foundation routes', () => {
     }
   });
 
-  test('keyboard users can reach the mobile navigation and focus remains visible', async ({ page }) => {
+  test('keyboard users can reach the navigation and focus remains visible', async ({ page }) => {
     await page.goto('/tools');
     await page.keyboard.press('Tab');
     await expect(page.locator('.skip-link')).toBeFocused();
     await page.keyboard.press('Tab');
     const menu = page.getByRole('button', { name: 'Open navigation' });
     if (await menu.isVisible()) await expect(menu).toBeFocused();
-    else await expect(page.getByRole('link', { name: 'KarobarKit home' })).toBeFocused();
+    else await expect(page.getByRole('link', { name: 'KarobarKit home' }).first()).toBeFocused();
   });
 
   test('mobile navigation opens, focuses its close control and closes on selection', async ({
@@ -305,10 +243,10 @@ test.describe('foundation routes', () => {
     await expect(page.getByRole('button', { name: 'Close navigation', exact: true })).toBeFocused();
 
     await page
-      .getByRole('navigation', { name: 'Primary navigation' })
-      .getByRole('link', { name: 'Calculators', exact: true })
+      .getByRole('navigation', { name: 'Tool categories' })
+      .getByRole('link', { name: 'Pricing & Business', exact: true })
       .click();
-    await expect(page).toHaveURL(/group=calculators$/);
+    await expect(page).toHaveURL(/group=pricing-business$/);
     await expect(page.locator('.studio-drawer')).toHaveCount(0);
   });
 

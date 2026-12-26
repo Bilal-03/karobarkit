@@ -1,12 +1,15 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+
 test.setTimeout(120000);
-test('studio discovery, themes, keyboard search and separate help', async ({ page }, info) => {
+
+test('top-nav discovery, themes, keyboard search and separate help', async ({ page }, info) => {
   test.setTimeout(120000);
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Your work, made simpler.' })).toBeVisible();
-  await expect(page.locator('.tool-card--featured')).toHaveCount(6);
-  const search = page.getByLabel('What do you need to do?');
+  await expect(page.getByRole('heading', { name: 'Everyday business, made simpler.' })).toBeVisible();
+  await expect(page.locator('.business-task-card')).toHaveCount(6);
+  await expect(page.getByRole('link', { name: 'KarobarKit home' }).first()).toBeVisible();
+  const search = page.getByRole('searchbox');
   const box = await search.boundingBox();
   expect(box!.y + box!.height).toBeLessThan(page.viewportSize()!.height);
   await page.getByRole('button', { name: 'Use dark theme' }).click();
@@ -33,10 +36,11 @@ test('studio discovery, themes, keyboard search and separate help', async ({ pag
   await page.goto('/tools/gst-calculator#source-register');
   await expect(page).toHaveURL(/\/help#source-register$/);
   await expect(page.locator('#source-register')).toBeVisible();
-  await page.goto('/tools?group=files');
+  await page.goto('/tools?group=files-utilities');
   await expect(page.getByRole('heading', { name: 'Photo Resizer & Compressor' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'GST Calculator', exact: true })).toHaveCount(0);
 });
+
 test('EMI has three primary inputs, retained extras and a result', async ({ page }) => {
   await page.goto('/tools/emi-calculator');
   await expect(page.locator('form[data-interactive=true]')).toBeVisible();
@@ -51,7 +55,8 @@ test('EMI has three primary inputs, retained extras and a result', async ({ page
   await fees.click();
   await expect(page.locator('#processingFee')).toHaveValue('500');
 });
-test('invoice parties, items, edit, reset and PDF export', async ({ page }) => {
+
+test('invoice business details, items, edit, reset and PDF export', async ({ page }) => {
   test.setTimeout(120000);
   await page.goto('/tools/invoice-generator');
   await expect(page.locator('form[data-interactive=true]')).toBeVisible();
@@ -64,7 +69,7 @@ test('invoice parties, items, edit, reset and PDF export', async ({ page }) => {
   await page.locator('[id="items.0.unitPrice"]').fill('1000');
   await page.getByRole('button', { name: 'Review document' }).click();
   await expect(page.getByTestId('document-preview')).toBeVisible();
-  await page.getByRole('button', { name: 'Edit parties' }).click();
+  await page.getByRole('button', { name: 'Edit business & customer' }).click();
   await expect(page.getByLabel('Business name')).toHaveValue('Example Shop');
   await page.locator('.document-steps button').last().click();
   const download = page.waitForEvent('download');
@@ -75,7 +80,7 @@ test('invoice parties, items, edit, reset and PDF export', async ({ page }) => {
   await expect(page.locator('form')).toHaveAttribute('data-step', 'parties');
 });
 
-test('navigation drawers, collapsed sidebar and search restore keyboard focus', async ({ page }) => {
+test('navigation drawer and command search restore keyboard focus', async ({ page }) => {
   await page.goto('/');
   const menu = page.getByRole('button', { name: 'Open navigation' });
   if (await menu.isVisible()) {
@@ -84,14 +89,14 @@ test('navigation drawers, collapsed sidebar and search restore keyboard focus', 
     await page.keyboard.press('Escape');
     await expect(menu).toBeFocused();
     await menu.click();
-    await page.getByRole('dialog').getByRole('link', { name: 'Files', exact: true }).click();
-    await expect(page).toHaveURL(/group=files/);
+    await page.getByRole('dialog').getByRole('link', { name: 'Files & Utilities', exact: true }).click();
+    await expect(page).toHaveURL(/group=files-utilities/);
     await expect(page.getByRole('dialog')).toHaveCount(0);
   } else {
-    await page.getByRole('button', { name: 'Collapse sidebar' }).click();
-    await expect(page.locator('.studio-shell')).toHaveClass(/sidebar-collapsed/);
-    await page.getByRole('button', { name: 'Help & more', exact: true }).click();
-    await expect(page.getByRole('link', { name: 'Terms', exact: true }).first()).toBeVisible();
+    const nav = page.getByRole('navigation', { name: 'Primary navigation' });
+    await expect(nav.getByRole('link', { name: 'Home', exact: true })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'All tools', exact: true })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Saved drafts', exact: true })).toBeVisible();
   }
   const search = page.getByRole('button', { name: /Find a tool/ });
   await search.focus();
@@ -101,39 +106,31 @@ test('navigation drawers, collapsed sidebar and search restore keyboard focus', 
   await expect(search).toBeFocused();
 });
 
-test('toolkit links switch groups without retaining previous directory filters', async ({ page }) => {
+test('category pills switch unified groups cleanly and preserve history', async ({ page }) => {
   await page.goto('/tools');
   const groups = [
-    ['Calculators', 'calculators', 'CAGR Calculator'],
-    ['Tax & Salary', 'tax', 'GST Calculator'],
-    ['Documents', 'documents', 'Invoice Generator'],
-    ['QR & Sharing', 'sharing', 'URL QR Generator'],
-    ['Files', 'files', 'Photo Resizer & Compressor'],
-    ['AI', 'ai', 'Business Name Assistant'],
+    ['Billing & Documents', 'billing-documents', 'Invoice Generator'],
+    ['GST, Tax & Salary', 'gst-salary', 'GST Calculator'],
+    ['Pricing & Business', 'pricing-business', 'Pricing Calculator'],
+    ['Loans & Finance', 'loans-finance', 'EMI Calculator'],
+    ['QR & Marketing', 'qr-marketing', 'Business Name Assistant'],
+    ['Files & Utilities', 'files-utilities', 'Photo Resizer & Compressor'],
   ];
+  const pills = page.getByRole('navigation', { name: 'Tool categories' });
   for (const [name, group, example] of groups) {
-    const menu = page.getByRole('button', { name: 'Open navigation' });
-    if (await menu.isVisible()) await menu.click();
-    await page
-      .getByRole('navigation', { name: 'Primary navigation' })
-      .filter({ visible: true })
-      .getByRole('link', { name, exact: true })
-      .click();
+    await pills.getByRole('button', { name, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`group=${group}$`));
-    await expect(
-      page.getByRole('navigation', { name: 'Task groups' }).getByRole('button', { name, exact: true }),
-    ).toHaveAttribute('aria-pressed', 'true');
+    await expect(pills.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('heading', { name: example, exact: true })).toBeVisible();
   }
   await page.goBack();
-  await expect(page).toHaveURL(/group=files$/);
-  await expect(page.getByRole('heading', { name: 'Photo Resizer & Compressor', exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/group=qr-marketing$/);
   await page.goForward();
-  await expect(page).toHaveURL(/group=ai$/);
+  await expect(page).toHaveURL(/group=files-utilities$/);
   const search = page.getByRole('searchbox', { name: 'Search tools' });
-  await search.fill('business');
+  await search.fill('photo');
   await expect(search).toBeFocused();
-  await expect(search).toHaveValue('business');
+  await expect(search).toHaveValue('photo');
   await page.getByRole('button', { name: 'Clear', exact: true }).click();
   await expect(page).toHaveURL(/\/tools$/);
 });

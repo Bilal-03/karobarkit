@@ -72,14 +72,7 @@
         "reviewRequired": true,
         "provider": "groq",
         "redactedFields": [],
-        "transmittedFields": [
-          "businessType",
-          "location",
-          "language",
-          "tone",
-          "keywords",
-          "avoid"
-        ]
+        "transmittedFields": ["businessType", "location", "language", "tone", "keywords", "avoid"]
       },
       "providerAttempted": true
     }
@@ -438,14 +431,7 @@
         "reviewRequired": true,
         "provider": "groq",
         "redactedFields": [],
-        "transmittedFields": [
-          "businessType",
-          "location",
-          "language",
-          "tone",
-          "keywords",
-          "avoid"
-        ]
+        "transmittedFields": ["businessType", "location", "language", "tone", "keywords", "avoid"]
       },
       "providerAttempted": true
     }

@@ -46,11 +46,7 @@ import { focusResult, useLiveCalculation } from './use-live-calculation';
 type RegulatedUtilityKind = Extract<ToolUiAdapter, { adapter: 'regulated-utility' }>['variant'];
 type Values = Record<string, string>;
 type RegulatedResult =
-  | GstDueDateResult
-  | DepreciationResult
-  | ProfessionalTaxResult
-  | MsmeInterestResult
-  | CurrencyResult;
+  GstDueDateResult | DepreciationResult | ProfessionalTaxResult | MsmeInterestResult | CurrencyResult;
 
 interface RegulatedUtilityFormProps {
   kind: RegulatedUtilityKind;

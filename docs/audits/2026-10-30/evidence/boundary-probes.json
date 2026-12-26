@@ -16758,9 +16758,7 @@
     "providerDraft": {
       "title": "Pricing draft",
       "summary": "Your unit cost is ₹40 and your target margin is 600%.",
-      "suggestions": [
-        "Review your records."
-      ],
+      "suggestions": ["Review your records."],
       "sections": [
         {
           "heading": "Price",

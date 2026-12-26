@@ -24,9 +24,7 @@ export async function fetchEcbReferenceQuote(
       { signal: controller.signal, headers: { Accept: 'application/json' } },
     );
     const body = (await response.json().catch(() => null)) as
-      | (CurrencyQuote & { ok: true })
-      | { ok: false; error?: string }
-      | null;
+      (CurrencyQuote & { ok: true }) | { ok: false; error?: string } | null;
     if (!response.ok || !body || !body.ok) {
       throw new Error(
         (body && 'error' in body && body.error) || `Exchange rate lookup failed (HTTP ${response.status}).`,

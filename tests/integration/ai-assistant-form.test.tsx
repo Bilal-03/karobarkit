@@ -14,10 +14,13 @@ describe('Business Name assistant form', () => {
       'fetch',
       vi.fn(async (url: string | URL) => {
         if (String(url).includes('/api/ai/status')) {
-          return new Response(JSON.stringify({ enabled: false, mode: 'deterministic-fallback', providers: [] }), {
-            status: 200,
-            headers: { 'content-type': 'application/json' },
-          });
+          return new Response(
+            JSON.stringify({ enabled: false, mode: 'deterministic-fallback', providers: [] }),
+            {
+              status: 200,
+              headers: { 'content-type': 'application/json' },
+            },
+          );
         }
         return new Response(
           JSON.stringify({

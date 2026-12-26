@@ -47,9 +47,8 @@ test('discovery stays visible before JavaScript loads', async ({ browser }) => {
   try {
     const page = await context.newPage();
     await page.goto('http://127.0.0.1:3000/');
-    await expect(page.getByRole('heading', { name: 'Your work, made simpler.' })).toBeVisible();
-    await expect(page.locator('.tool-card--featured')).toHaveCount(6);
-    await expect(page.locator('.studio-reveal')).toHaveCSS('opacity', '1');
+    await expect(page.getByRole('heading', { name: 'Everyday business, made simpler.' })).toBeVisible();
+    await expect(page.locator('.business-task-card')).toHaveCount(6);
   } finally {
     await context.close();
   }

@@ -29,10 +29,10 @@ export default function PrivacyPage() {
           <h2>Saved drafts, business details &amp; checklist</h2>
           <p>
             If you save document drafts, reusable business details or price comparisons at /workspace, or add
-            tasks in the To-do Checklist, they stay in your browser’s local storage on this device only.
-            Logos are excluded from saved drafts. Anyone using this browser profile can read saved records.
-            You can export a private JSON backup, restore a backup or delete all saved workspace data anytime
-            from /workspace.
+            tasks in the To-do Checklist, they stay in your browser’s local storage on this device only. Logos
+            are excluded from saved drafts. Anyone using this browser profile can read saved records. You can
+            export a private JSON backup, restore a backup or delete all saved workspace data anytime from
+            /workspace.
           </p>
         </section>
         <section>

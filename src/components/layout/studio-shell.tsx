@@ -162,12 +162,7 @@ export function StudioShell({
               </nav>
             </div>
             <div className="topnav-actions">
-              <button
-                type="button"
-                className="toolbar-search"
-                onClick={openSearch}
-                aria-label="Find a tool"
-              >
+              <button type="button" className="toolbar-search" onClick={openSearch} aria-label="Find a tool">
                 <Search size={18} />
                 <span className="toolbar-search__label">Find a tool</span>
                 <kbd>⌘ K</kbd>
@@ -180,7 +175,11 @@ export function StudioShell({
               >
                 {dark ? <Sun size={19} /> : <Moon size={19} />}
               </button>
-              <Link className="toolbar-help" href={helpPath} aria-label={isKnownToolPage ? 'Tool help' : 'Help'}>
+              <Link
+                className="toolbar-help"
+                href={helpPath}
+                aria-label={isKnownToolPage ? 'Tool help' : 'Help'}
+              >
                 <CircleHelp size={18} />
                 <span>Help</span>
               </Link>
@@ -199,9 +198,7 @@ export function StudioShell({
               <Link className="topnav-brand" href="/" aria-label="KarobarKit home">
                 <BrandLockup compact />
               </Link>
-              <p className="site-footer-simple__tagline">
-                Simple, privacy-first business tools for India.
-              </p>
+              <p className="site-footer-simple__tagline">Simple, privacy-first business tools for India.</p>
             </div>
             <div className="site-footer-simple__cols">
               <div>
@@ -260,9 +257,7 @@ export function StudioShell({
                   maxLength={80}
                 />
               </div>
-              <p className="command-section-label">
-                {query.trim() ? 'Matching tools' : 'Popular tools'}
-              </p>
+              <p className="command-section-label">{query.trim() ? 'Matching tools' : 'Popular tools'}</p>
               <div className="command-results">
                 {results.length ? (
                   results.map((tool) => {

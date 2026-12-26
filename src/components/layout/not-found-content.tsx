@@ -11,9 +11,7 @@ export function NotFoundContent() {
       <Container narrow>
         <p className="eyebrow">404 · Page not found</p>
         <h1>That page took a wrong turn.</h1>
-        <p className="lede">
-          The link may be old, or the tool may have moved to the main tools directory.
-        </p>
+        <p className="lede">The link may be old, or the tool may have moved to the main tools directory.</p>
         <LiveToolSearch id="not-found-search" tools={toolDiscoveryIndex} variant="not-found" />
         <div className="inline-actions">
           <Link className="button button--primary" href="/tools">

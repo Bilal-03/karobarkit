@@ -149,10 +149,7 @@
           "publishedOn": "2025-09-17",
           "accessedOn": "2026-08-08",
           "notes": "Notified central-tax rate schedule. This source does not make the calculator a product or service classification tool.",
-          "supports": [
-            "post-reform rate schedule context",
-            "effective-date verification"
-          ]
+          "supports": ["post-reform rate schedule context", "effective-date verification"]
         },
         {
           "id": "gst-council-56th-meeting-2025",
@@ -168,11 +165,7 @@
           "publishedOn": "2025-09-03",
           "accessedOn": "2026-08-08",
           "notes": "Council recommendations and implementation timing. The release itself says relevant notifications and law amendments give the recommendations legal effect.",
-          "supports": [
-            "headline rate structure",
-            "effective-date context",
-            "regulatory limitations"
-          ]
+          "supports": ["headline rate structure", "effective-date context", "regulatory limitations"]
         },
         {
           "id": "gst-pib-reforms-2025",
@@ -187,10 +180,7 @@
           "publishedOn": "2025-09-04",
           "accessedOn": "2026-08-08",
           "notes": "Government overview of the primarily 5% and 18% structure and the many item-specific changes and exemptions.",
-          "supports": [
-            "headline rate structure",
-            "classification limitation"
-          ]
+          "supports": ["headline rate structure", "classification limitation"]
         },
         {
           "id": "gst-pib-current-summary-2026",
@@ -225,10 +215,7 @@
           "publishedOn": "2026-05-01",
           "accessedOn": "2026-08-08",
           "notes": "Reports a subsequent beverage-classification amendment. It is included to show that current policy review considers later updates without attempting item classification.",
-          "supports": [
-            "subsequent-update review",
-            "classification limitation"
-          ]
+          "supports": ["subsequent-update review", "classification limitation"]
         }
       ]
     },
@@ -472,9 +459,7 @@
         },
         "exportSettings": {
           "baseFilename": "karobarkit-letterhead",
-          "formats": [
-            "pdf"
-          ]
+          "formats": ["pdf"]
         }
       },
       "formula": "No calculation. The tool maps the entered text into a deterministic A4 document template.",
@@ -642,9 +627,7 @@
         },
         "exportSettings": {
           "baseFilename": "karobarkit-payment-receipt",
-          "formats": [
-            "pdf"
-          ]
+          "formats": ["pdf"]
         }
       },
       "formula": "Amount in words = deterministic Indian numbering conversion of the entered rupees and paise.",
@@ -783,9 +766,7 @@
         },
         "exportSettings": {
           "baseFilename": "karobarkit-business-card",
-          "formats": [
-            "pdf"
-          ]
+          "formats": ["pdf"]
         }
       },
       "formula": "No calculation. The generator maps the entered text and logo into a controlled local print layout.",
@@ -1006,9 +987,7 @@
         },
         "exportSettings": {
           "baseFilename": "invoice-inv-2026-001-2026-08-11",
-          "formats": [
-            "pdf"
-          ]
+          "formats": ["pdf"]
         },
         "type": "invoice",
         "dueDate": "2026-08-25",
@@ -1283,9 +1262,7 @@
         },
         "exportSettings": {
           "baseFilename": "quotation-quo-2026-001-2026-08-11",
-          "formats": [
-            "pdf"
-          ]
+          "formats": ["pdf"]
         }
       },
       "formula": "Line gross = quantity × unit price; line subtotal = line gross − line discount; quoted subtotal = sum of line subtotals.",
@@ -1647,9 +1624,7 @@
         },
         "exportSettings": {
           "baseFilename": "gst-invoice-gst-2026-001-2026-08-08",
-          "formats": [
-            "pdf"
-          ]
+          "formats": ["pdf"]
         }
       },
       "formula": "Gross line value = quantity × pre-GST unit price; taxable value = gross value − line discount; GST = taxable value × selected rate ÷ 100; line total = taxable value + GST.",
@@ -1674,11 +1649,7 @@
           "referenceNumber": "Rule 46",
           "accessedOn": "2026-08-08",
           "notes": "The generator maps the standard Rule 46 fields it supports. Applicable HSN/SAC digits, special cases and signatures remain the issuer’s responsibility.",
-          "supports": [
-            "tax invoice particulars",
-            "invoice number format",
-            "inter-State place of supply"
-          ]
+          "supports": ["tax invoice particulars", "invoice number format", "inter-State place of supply"]
         },
         {
           "id": "gst-cbic-rule-46-current-page",
@@ -1691,10 +1662,7 @@
           "documentType": "rule",
           "referenceNumber": "Tax invoice rules",
           "accessedOn": "2026-08-08",
-          "supports": [
-            "tax invoice field overview",
-            "invoice special cases"
-          ]
+          "supports": ["tax invoice field overview", "invoice special cases"]
         },
         {
           "id": "gst-cbic-circular-90-09-2019",
@@ -1708,9 +1676,7 @@
           "referenceNumber": "90/09/2019-GST",
           "publishedOn": "2019-02-18",
           "accessedOn": "2026-08-08",
-          "supports": [
-            "inter-State place of supply display"
-          ]
+          "supports": ["inter-State place of supply display"]
         },
         {
           "id": "gst-cbic-cgst-act-section-31",
@@ -1723,10 +1689,7 @@
           "documentType": "rule",
           "referenceNumber": "Section 31",
           "accessedOn": "2026-08-08",
-          "supports": [
-            "tax invoice context",
-            "bill of supply distinction"
-          ]
+          "supports": ["tax invoice context", "bill of supply distinction"]
         },
         {
           "id": "gst-cbic-notification-09-2025-ctr",
@@ -1742,10 +1705,7 @@
           "publishedOn": "2025-09-17",
           "accessedOn": "2026-08-08",
           "notes": "Notified central-tax rate schedule. This source does not make the calculator a product or service classification tool.",
-          "supports": [
-            "post-reform rate schedule context",
-            "effective-date verification"
-          ]
+          "supports": ["post-reform rate schedule context", "effective-date verification"]
         },
         {
           "id": "gst-council-56th-meeting-2025",
@@ -1761,11 +1721,7 @@
           "publishedOn": "2025-09-03",
           "accessedOn": "2026-08-08",
           "notes": "Council recommendations and implementation timing. The release itself says relevant notifications and law amendments give the recommendations legal effect.",
-          "supports": [
-            "headline rate structure",
-            "effective-date context",
-            "regulatory limitations"
-          ]
+          "supports": ["headline rate structure", "effective-date context", "regulatory limitations"]
         },
         {
           "id": "gst-pib-reforms-2025",
@@ -1780,10 +1736,7 @@
           "publishedOn": "2025-09-04",
           "accessedOn": "2026-08-08",
           "notes": "Government overview of the primarily 5% and 18% structure and the many item-specific changes and exemptions.",
-          "supports": [
-            "headline rate structure",
-            "classification limitation"
-          ]
+          "supports": ["headline rate structure", "classification limitation"]
         },
         {
           "id": "gst-pib-current-summary-2026",
@@ -1818,10 +1771,7 @@
           "publishedOn": "2026-05-01",
           "accessedOn": "2026-08-08",
           "notes": "Reports a subsequent beverage-classification amendment. It is included to show that current policy review considers later updates without attempting item classification.",
-          "supports": [
-            "subsequent-update review",
-            "classification limitation"
-          ]
+          "supports": ["subsequent-update review", "classification limitation"]
         }
       ]
     },
@@ -1876,11 +1826,7 @@
           "documentType": "rule",
           "effectiveFrom": "1975-04-01",
           "notes": "Controlling Rule 2A source for the least-of-three HRA limits, named 50% cities, 40% other locations and the relevant occupation period.",
-          "supports": [
-            "section 10(13A) HRA arithmetic",
-            "named city boundary",
-            "relevant period"
-          ]
+          "supports": ["section 10(13A) HRA arithmetic", "named city boundary", "relevant period"]
         },
         {
           "lastChecked": "2026-08-09",
@@ -1892,11 +1838,7 @@
           "documentType": "rule",
           "effectiveFrom": "2025-04-01",
           "notes": "Official explanatory material for salary definition, turnover-linked commission and own-house/no-rent treatment.",
-          "supports": [
-            "salary definition",
-            "turnover-based commission",
-            "eligibility boundary"
-          ]
+          "supports": ["salary definition", "turnover-based commission", "eligibility boundary"]
         },
         {
           "lastChecked": "2026-08-09",
@@ -1926,10 +1868,7 @@
           "documentType": "rule",
           "effectiveFrom": "2023-04-01",
           "notes": "The official FAQ states that HRA exemption under section 10(13A) is available under the old tax regime and not under the new tax regime.",
-          "supports": [
-            "tax-regime availability boundary",
-            "new-regime limitation"
-          ]
+          "supports": ["tax-regime availability boundary", "new-regime limitation"]
         }
       ]
     },
@@ -3544,10 +3483,7 @@
           "lastChecked": "2026-08-09",
           "evidenceLevel": "official",
           "notes": "Official reference for disclosing rate-reset assumptions. KarobarKit does not import lender rates, reset policies or fees.",
-          "supports": [
-            "rate-reset disclosure",
-            "borrower-context limitations"
-          ]
+          "supports": ["rate-reset disclosure", "borrower-context limitations"]
         }
       ]
     },
@@ -3686,10 +3622,7 @@
           "lastChecked": "2026-08-09",
           "evidenceLevel": "official",
           "notes": "Official regulator reference for SIP illustration context. KarobarKit does not import a return assumption or make a performance guarantee.",
-          "supports": [
-            "SIP illustration framing",
-            "no-guarantee wording"
-          ]
+          "supports": ["SIP illustration framing", "no-guarantee wording"]
         }
       ]
     },
@@ -4147,10 +4080,7 @@
           "lastChecked": "2026-08-09",
           "evidenceLevel": "official",
           "notes": "Official reference for disclosing rate-reset assumptions. KarobarKit does not import lender rates, reset policies or fees.",
-          "supports": [
-            "rate-reset disclosure",
-            "borrower-context limitations"
-          ]
+          "supports": ["rate-reset disclosure", "borrower-context limitations"]
         }
       ]
     },
@@ -4209,12 +4139,7 @@
           "effectiveTo": "2026-03-31",
           "documentType": "rule",
           "notes": "Official AY 2026-27 individual slabs, regime, rebate, surcharge and cess guidance.",
-          "supports": [
-            "individual slabs",
-            "rebate",
-            "surcharge",
-            "health and education cess"
-          ]
+          "supports": ["individual slabs", "rebate", "surcharge", "health and education cess"]
         },
         {
           "lastChecked": "2026-08-09",
@@ -4226,11 +4151,7 @@
           "effectiveFrom": "2025-04-01",
           "documentType": "rule",
           "notes": "Official calculator boundary for selecting the applicable Act, tax period, category and deductions.",
-          "supports": [
-            "applicable Act selection",
-            "tax period selection",
-            "supported income and deductions"
-          ]
+          "supports": ["applicable Act selection", "tax period selection", "supported income and deductions"]
         }
       ]
     },
@@ -4286,11 +4207,7 @@
           "effectiveFrom": "2026-04-01",
           "documentType": "rule",
           "notes": "The obligation uses the earlier of credit or payment; the 1961 Act applies through 31 March 2026 and the 2025 Act applies from 1 April 2026.",
-          "supports": [
-            "TDS transition",
-            "credit/payment trigger",
-            "new Act section mapping"
-          ]
+          "supports": ["TDS transition", "credit/payment trigger", "new Act section mapping"]
         },
         {
           "lastChecked": "2026-08-09",
@@ -4303,10 +4220,7 @@
           "effectiveTo": "2026-03-31",
           "documentType": "rate-schedule",
           "notes": "Official tax-rate navigation used for the supported TDS payment-type presets.",
-          "supports": [
-            "TDS rates",
-            "rate-table context"
-          ]
+          "supports": ["TDS rates", "rate-table context"]
         }
       ]
     },
@@ -4355,12 +4269,7 @@
           "effectiveTo": "2026-03-31",
           "documentType": "rule",
           "notes": "Official corporate tax regimes, surcharge, cess and MAT guidance.",
-          "supports": [
-            "domestic-company regimes",
-            "surcharge",
-            "cess",
-            "MAT warning"
-          ]
+          "supports": ["domestic-company regimes", "surcharge", "cess", "MAT warning"]
         }
       ]
     },
@@ -4421,12 +4330,7 @@
           "effectiveTo": "2026-03-31",
           "documentType": "rule",
           "notes": "Official 44AD, 44ADA and 44AE eligibility and presumptive-income context.",
-          "supports": [
-            "44AD",
-            "44ADA",
-            "44AE",
-            "turnover and receipt thresholds"
-          ]
+          "supports": ["44AD", "44ADA", "44AE", "turnover and receipt thresholds"]
         }
       ]
     },
@@ -4569,12 +4473,7 @@
           "url": "https://www.epfindia.gov.in/site_en/FAQ.php",
           "documentType": "rule",
           "notes": "Official EPFO contribution components, wage ceiling and higher-wage exception guidance.",
-          "supports": [
-            "EPF 12%",
-            "EPS 8.33%",
-            "EDLI 0.5%",
-            "₹15,000 wage ceiling"
-          ]
+          "supports": ["EPF 12%", "EPS 8.33%", "EDLI 0.5%", "₹15,000 wage ceiling"]
         },
         {
           "lastChecked": "2026-08-09",
@@ -4586,12 +4485,7 @@
           "effectiveFrom": "2025-11-21",
           "documentType": "rule",
           "notes": "Official gratuity events, qualifying service, wage definition and fixed-term treatment.",
-          "supports": [
-            "gratuity events",
-            "five-year rule",
-            "fixed-term one-year rule",
-            "15-day wage method"
-          ]
+          "supports": ["gratuity events", "five-year rule", "fixed-term one-year rule", "15-day wage method"]
         }
       ]
     },
@@ -4649,12 +4543,7 @@
           "effectiveTo": "2026-03-31",
           "documentType": "rule",
           "notes": "Official AY 2026-27 individual slabs, regime, rebate, surcharge and cess guidance.",
-          "supports": [
-            "individual slabs",
-            "rebate",
-            "surcharge",
-            "health and education cess"
-          ]
+          "supports": ["individual slabs", "rebate", "surcharge", "health and education cess"]
         },
         {
           "lastChecked": "2026-08-09",
@@ -4666,11 +4555,7 @@
           "effectiveFrom": "2026-04-01",
           "documentType": "rule",
           "notes": "The obligation uses the earlier of credit or payment; the 1961 Act applies through 31 March 2026 and the 2025 Act applies from 1 April 2026.",
-          "supports": [
-            "TDS transition",
-            "credit/payment trigger",
-            "new Act section mapping"
-          ]
+          "supports": ["TDS transition", "credit/payment trigger", "new Act section mapping"]
         },
         {
           "lastChecked": "2026-08-09",
@@ -4681,12 +4566,7 @@
           "url": "https://www.epfindia.gov.in/site_en/FAQ.php",
           "documentType": "rule",
           "notes": "Official EPFO contribution components, wage ceiling and higher-wage exception guidance.",
-          "supports": [
-            "EPF 12%",
-            "EPS 8.33%",
-            "EDLI 0.5%",
-            "₹15,000 wage ceiling"
-          ]
+          "supports": ["EPF 12%", "EPS 8.33%", "EDLI 0.5%", "₹15,000 wage ceiling"]
         }
       ]
     },
@@ -4841,12 +4721,7 @@
           "url": "https://www.epfindia.gov.in/site_en/FAQ.php",
           "documentType": "rule",
           "notes": "Official EPFO contribution components, wage ceiling and higher-wage exception guidance.",
-          "supports": [
-            "EPF 12%",
-            "EPS 8.33%",
-            "EDLI 0.5%",
-            "₹15,000 wage ceiling"
-          ]
+          "supports": ["EPF 12%", "EPS 8.33%", "EDLI 0.5%", "₹15,000 wage ceiling"]
         }
       ]
     },
@@ -4974,12 +4849,7 @@
           "effectiveFrom": "2025-11-21",
           "documentType": "rule",
           "notes": "Official gratuity events, qualifying service, wage definition and fixed-term treatment.",
-          "supports": [
-            "gratuity events",
-            "five-year rule",
-            "fixed-term one-year rule",
-            "15-day wage method"
-          ]
+          "supports": ["gratuity events", "five-year rule", "fixed-term one-year rule", "15-day wage method"]
         }
       ]
     },
@@ -5107,11 +4977,7 @@
           "evidenceLevel": "authoritative",
           "documentType": "methodology",
           "notes": "Controlled internal definitions for CAC, LTV, SaaS metrics, valuation scenarios, dilution and ESOP arithmetic. Inputs remain user supplied and outputs are educational scenarios.",
-          "supports": [
-            "startup metrics definitions",
-            "scenario boundaries",
-            "period consistency"
-          ]
+          "supports": ["startup metrics definitions", "scenario boundaries", "period consistency"]
         }
       ]
     },
@@ -5231,11 +5097,7 @@
           "evidenceLevel": "authoritative",
           "documentType": "methodology",
           "notes": "Controlled internal definitions for CAC, LTV, SaaS metrics, valuation scenarios, dilution and ESOP arithmetic. Inputs remain user supplied and outputs are educational scenarios.",
-          "supports": [
-            "startup metrics definitions",
-            "scenario boundaries",
-            "period consistency"
-          ]
+          "supports": ["startup metrics definitions", "scenario boundaries", "period consistency"]
         }
       ]
     },
@@ -5471,11 +5333,7 @@
           "evidenceLevel": "authoritative",
           "documentType": "methodology",
           "notes": "Controlled internal definitions for CAC, LTV, SaaS metrics, valuation scenarios, dilution and ESOP arithmetic. Inputs remain user supplied and outputs are educational scenarios.",
-          "supports": [
-            "startup metrics definitions",
-            "scenario boundaries",
-            "period consistency"
-          ]
+          "supports": ["startup metrics definitions", "scenario boundaries", "period consistency"]
         }
       ]
     },
@@ -5625,11 +5483,7 @@
           "evidenceLevel": "authoritative",
           "documentType": "methodology",
           "notes": "Controlled internal definitions for CAC, LTV, SaaS metrics, valuation scenarios, dilution and ESOP arithmetic. Inputs remain user supplied and outputs are educational scenarios.",
-          "supports": [
-            "startup metrics definitions",
-            "scenario boundaries",
-            "period consistency"
-          ]
+          "supports": ["startup metrics definitions", "scenario boundaries", "period consistency"]
         },
         {
           "id": "indiacode-companies-section-62",
@@ -5640,10 +5494,7 @@
           "evidenceLevel": "official",
           "documentType": "rule",
           "notes": "Official corporate-law context for further share issues. The calculator does not determine compliance or replace approvals.",
-          "supports": [
-            "further issue context",
-            "corporate approval boundary"
-          ]
+          "supports": ["further issue context", "corporate approval boundary"]
         },
         {
           "id": "startup-india-playbook-2026",
@@ -5654,10 +5505,7 @@
           "evidenceLevel": "official",
           "documentType": "official-playbook",
           "notes": "Official context for startup-specific company and ESOP considerations; eligibility is not inferred by this tool.",
-          "supports": [
-            "startup context",
-            "ESOP eligibility boundary"
-          ]
+          "supports": ["startup context", "ESOP eligibility boundary"]
         }
       ]
     },
@@ -5809,11 +5657,7 @@
           "evidenceLevel": "authoritative",
           "documentType": "methodology",
           "notes": "Controlled internal definitions for CAC, LTV, SaaS metrics, valuation scenarios, dilution and ESOP arithmetic. Inputs remain user supplied and outputs are educational scenarios.",
-          "supports": [
-            "startup metrics definitions",
-            "scenario boundaries",
-            "period consistency"
-          ]
+          "supports": ["startup metrics definitions", "scenario boundaries", "period consistency"]
         },
         {
           "id": "indiacode-companies-section-62",
@@ -5824,10 +5668,7 @@
           "evidenceLevel": "official",
           "documentType": "rule",
           "notes": "Official corporate-law context for further share issues. The calculator does not determine compliance or replace approvals.",
-          "supports": [
-            "further issue context",
-            "corporate approval boundary"
-          ]
+          "supports": ["further issue context", "corporate approval boundary"]
         }
       ]
     },
@@ -5979,11 +5820,7 @@
           "evidenceLevel": "authoritative",
           "documentType": "methodology",
           "notes": "Controlled internal definitions for CAC, LTV, SaaS metrics, valuation scenarios, dilution and ESOP arithmetic. Inputs remain user supplied and outputs are educational scenarios.",
-          "supports": [
-            "startup metrics definitions",
-            "scenario boundaries",
-            "period consistency"
-          ]
+          "supports": ["startup metrics definitions", "scenario boundaries", "period consistency"]
         },
         {
           "id": "it-perquisites-2026",
@@ -5994,10 +5831,7 @@
           "evidenceLevel": "official",
           "documentType": "rule",
           "notes": "Official explanatory context for the difference between fair market value and exercise price and the need for plan/tax review.",
-          "supports": [
-            "ESOP perquisite context",
-            "FMV and exercise-price boundary"
-          ]
+          "supports": ["ESOP perquisite context", "FMV and exercise-price boundary"]
         },
         {
           "id": "indiacode-companies-section-62",
@@ -6008,10 +5842,7 @@
           "evidenceLevel": "official",
           "documentType": "rule",
           "notes": "Official corporate-law context for further share issues. The calculator does not determine compliance or replace approvals.",
-          "supports": [
-            "further issue context",
-            "corporate approval boundary"
-          ]
+          "supports": ["further issue context", "corporate approval boundary"]
         },
         {
           "id": "startup-india-playbook-2026",
@@ -6022,10 +5853,7 @@
           "evidenceLevel": "official",
           "documentType": "official-playbook",
           "notes": "Official context for startup-specific company and ESOP considerations; eligibility is not inferred by this tool.",
-          "supports": [
-            "startup context",
-            "ESOP eligibility boundary"
-          ]
+          "supports": ["startup context", "ESOP eligibility boundary"]
         }
       ]
     },
@@ -6085,11 +5913,7 @@
           "evidenceLevel": "official",
           "documentType": "rate-schedule",
           "notes": "Official fee structure for category referral fees, price-band closing fees, weight-handling/shipping fees and taxes on fees. Category and fulfilment terms can vary; the tool requires user overrides for those variable inputs.",
-          "supports": [
-            "Amazon fee categories",
-            "closing-fee price bands",
-            "GST on displayed fees"
-          ]
+          "supports": ["Amazon fee categories", "closing-fee price bands", "GST on displayed fees"]
         }
       ]
     },
@@ -6222,14 +6046,7 @@
         "reviewRequired": true,
         "provider": "deterministic-fallback",
         "redactedFields": [],
-        "transmittedFields": [
-          "businessType",
-          "location",
-          "language",
-          "tone",
-          "keywords",
-          "avoid"
-        ]
+        "transmittedFields": ["businessType", "location", "language", "tone", "keywords", "avoid"]
       },
       "formula": "Structured prompt + deterministic naming templates; no availability lookup.",
       "limitations": [
@@ -6247,11 +6064,7 @@
           "evidenceLevel": "authoritative",
           "documentType": "methodology",
           "notes": "AI may draft wording and surface questions. User-entered facts and deterministic engines remain authoritative for numeric scenarios; the user must review before export.",
-          "supports": [
-            "AI boundary",
-            "review-first export",
-            "deterministic fallback"
-          ]
+          "supports": ["AI boundary", "review-first export", "deterministic fallback"]
         },
         {
           "id": "google-gemini-structured-output-v1",
@@ -6262,10 +6075,7 @@
           "evidenceLevel": "official",
           "documentType": "official-page",
           "notes": "Provider contract used only for server-side structured draft wording. A user-configured provider key is never sent to the browser.",
-          "supports": [
-            "structured response schema",
-            "server-side provider request"
-          ]
+          "supports": ["structured response schema", "server-side provider request"]
         },
         {
           "id": "groq-chat-structured-output-v1",
@@ -6276,10 +6086,7 @@
           "evidenceLevel": "official",
           "documentType": "official-page",
           "notes": "Optional server-side provider contract. Strict JSON-schema support is limited to the provider-listed models; model availability and free-tier limits remain provider-controlled.",
-          "supports": [
-            "structured response schema",
-            "server-side provider request"
-          ]
+          "supports": ["structured response schema", "server-side provider request"]
         },
         {
           "id": "meity-dpdp-rules-2025",
@@ -6290,11 +6097,7 @@
           "evidenceLevel": "official",
           "documentType": "rule",
           "notes": "Privacy notice, consent, security and retention context for network-assisted drafting; applicability and commencement remain deployment-specific.",
-          "supports": [
-            "privacy notice",
-            "consent",
-            "security and retention boundary"
-          ]
+          "supports": ["privacy notice", "consent", "security and retention boundary"]
         },
         {
           "id": "google-gemini-data-controls-v1",
@@ -6305,10 +6108,7 @@
           "evidenceLevel": "official",
           "documentType": "official-page",
           "notes": "Provider-controlled retention and logging conditions are disclosed before consent; this app does not promise provider zero retention.",
-          "supports": [
-            "provider retention notice",
-            "data-control disclosure"
-          ]
+          "supports": ["provider retention notice", "data-control disclosure"]
         },
         {
           "id": "groq-data-controls-v1",
@@ -6319,10 +6119,7 @@
           "evidenceLevel": "official",
           "documentType": "official-page",
           "notes": "Provider-controlled retention and zero-data-retention controls are disclosed before consent; usage metadata remains provider-controlled.",
-          "supports": [
-            "provider retention notice",
-            "data-control disclosure"
-          ]
+          "supports": ["provider retention notice", "data-control disclosure"]
         }
       ]
     },
@@ -6450,11 +6247,7 @@
           "evidenceLevel": "authoritative",
           "documentType": "methodology",
           "notes": "AI may draft wording and surface questions. User-entered facts and deterministic engines remain authoritative for numeric scenarios; the user must review before export.",
-          "supports": [
-            "AI boundary",
-            "review-first export",
-            "deterministic fallback"
-          ]
+          "supports": ["AI boundary", "review-first export", "deterministic fallback"]
         },
         {
           "id": "google-gemini-structured-output-v1",
@@ -6465,10 +6258,7 @@
           "evidenceLevel": "official",
           "documentType": "official-page",
           "notes": "Provider contract used only for server-side structured draft wording. A user-configured provider key is never sent to the browser.",
-          "supports": [
-            "structured response schema",
-            "server-side provider request"
-          ]
+          "supports": ["structured response schema", "server-side provider request"]
         },
         {
           "id": "groq-chat-structured-output-v1",
@@ -6479,10 +6269,7 @@
           "evidenceLevel": "official",
           "documentType": "official-page",
           "notes": "Optional server-side provider contract. Strict JSON-schema support is limited to the provider-listed models; model availability and free-tier limits remain provider-controlled.",
-          "supports": [
-            "structured response schema",
-            "server-side provider request"
-          ]
+          "supports": ["structured response schema", "server-side provider request"]
         },
         {
           "id": "meity-dpdp-rules-2025",
@@ -6493,11 +6280,7 @@
           "evidenceLevel": "official",
           "documentType": "rule",
           "notes": "Privacy notice, consent, security and retention context for network-assisted drafting; applicability and commencement remain deployment-specific.",
-          "supports": [
-            "privacy notice",
-            "consent",
-            "security and retention boundary"
-          ]
+          "supports": ["privacy notice", "consent", "security and retention boundary"]
         },
         {
           "id": "google-gemini-data-controls-v1",
@@ -6508,10 +6291,7 @@
           "evidenceLevel": "official",
           "documentType": "official-page",
           "notes": "Provider-controlled retention and logging conditions are disclosed before consent; this app does not promise provider zero retention.",
-          "supports": [
-            "provider retention notice",
-            "data-control disclosure"
-          ]
+          "supports": ["provider retention notice", "data-control disclosure"]
         },
         {
           "id": "groq-data-controls-v1",
@@ -6522,10 +6302,7 @@
           "evidenceLevel": "official",
           "documentType": "official-page",
           "notes": "Provider-controlled retention and zero-data-retention controls are disclosed before consent; usage metadata remains provider-controlled.",
-          "supports": [
-            "provider retention notice",
-            "data-control disclosure"
-          ]
+          "supports": ["provider retention notice", "data-control disclosure"]
         }
       ]
     },
@@ -6638,11 +6415,7 @@
           "evidenceLevel": "authoritative",
           "documentType": "methodology",
           "notes": "AI may draft wording and surface questions. User-entered facts and deterministic engines remain authoritative for numeric scenarios; the user must review before export.",
-          "supports": [
-            "AI boundary",
-            "review-first export",
-            "deterministic fallback"
-          ]
+          "supports": ["AI boundary", "review-first export", "deterministic fallback"]
         },
         {
           "id": "google-gemini-structured-output-v1",
@@ -6653,10 +6426,7 @@
           "evidenceLevel": "official",
           "documentType": "official-page",
           "notes": "Provider contract used only for server-side structured draft wording. A user-configured provider key is never sent to the browser.",
-          "supports": [
-            "structured response schema",
-            "server-side provider request"
-          ]
+          "supports": ["structured response schema", "server-side provider request"]
         },
         {
           "id": "groq-chat-structured-output-v1",
@@ -6667,10 +6437,7 @@
           "evidenceLevel": "official",
           "documentType": "official-page",
           "notes": "Optional server-side provider contract. Strict JSON-schema support is limited to the provider-listed models; model availability and free-tier limits remain provider-controlled.",
-          "supports": [
-            "structured response schema",
-            "server-side provider request"
-          ]
+          "supports": ["structured response schema", "server-side provider request"]
         },
         {
           "id": "meity-dpdp-rules-2025",
@@ -6681,11 +6448,7 @@
           "evidenceLevel": "official",
           "documentType": "rule",
           "notes": "Privacy notice, consent, security and retention context for network-assisted drafting; applicability and commencement remain deployment-specific.",
-          "supports": [
-            "privacy notice",
-            "consent",
-            "security and retention boundary"
-          ]
+          "supports": ["privacy notice", "consent", "security and retention boundary"]
         },
         {
           "id": "google-gemini-data-controls-v1",
@@ -6696,10 +6459,7 @@
           "evidenceLevel": "official",
           "documentType": "official-page",
           "notes": "Provider-controlled retention and logging conditions are disclosed before consent; this app does not promise provider zero retention.",
-          "supports": [
-            "provider retention notice",
-            "data-control disclosure"
-          ]
+          "supports": ["provider retention notice", "data-control disclosure"]
         },
         {
           "id": "groq-data-controls-v1",
@@ -6710,10 +6470,7 @@
           "evidenceLevel": "official",
           "documentType": "official-page",
           "notes": "Provider-controlled retention and zero-data-retention controls are disclosed before consent; usage metadata remains provider-controlled.",
-          "supports": [
-            "provider retention notice",
-            "data-control disclosure"
-          ]
+          "supports": ["provider retention notice", "data-control disclosure"]
         }
       ]
     },
@@ -6831,11 +6588,7 @@
           "evidenceLevel": "authoritative",
           "documentType": "methodology",
           "notes": "AI may draft wording and surface questions. User-entered facts and deterministic engines remain authoritative for numeric scenarios; the user must review before export.",
-          "supports": [
-            "AI boundary",
-            "review-first export",
-            "deterministic fallback"
-          ]
+          "supports": ["AI boundary", "review-first export", "deterministic fallback"]
         },
         {
           "id": "google-gemini-structured-output-v1",
@@ -6846,10 +6599,7 @@
           "evidenceLevel": "official",
           "documentType": "official-page",
           "notes": "Provider contract used only for server-side structured draft wording. A user-configured provider key is never sent to the browser.",
-          "supports": [
-            "structured response schema",
-            "server-side provider request"
-          ]
+          "supports": ["structured response schema", "server-side provider request"]
         },
         {
           "id": "groq-chat-structured-output-v1",
@@ -6860,10 +6610,7 @@
           "evidenceLevel": "official",
           "documentType": "official-page",
           "notes": "Optional server-side provider contract. Strict JSON-schema support is limited to the provider-listed models; model availability and free-tier limits remain provider-controlled.",
-          "supports": [
-            "structured response schema",
-            "server-side provider request"
-          ]
+          "supports": ["structured response schema", "server-side provider request"]
         },
         {
           "id": "meity-dpdp-rules-2025",
@@ -6874,11 +6621,7 @@
           "evidenceLevel": "official",
           "documentType": "rule",
           "notes": "Privacy notice, consent, security and retention context for network-assisted drafting; applicability and commencement remain deployment-specific.",
-          "supports": [
-            "privacy notice",
-            "consent",
-            "security and retention boundary"
-          ]
+          "supports": ["privacy notice", "consent", "security and retention boundary"]
         },
         {
           "id": "google-gemini-data-controls-v1",
@@ -6889,10 +6632,7 @@
           "evidenceLevel": "official",
           "documentType": "official-page",
           "notes": "Provider-controlled retention and logging conditions are disclosed before consent; this app does not promise provider zero retention.",
-          "supports": [
-            "provider retention notice",
-            "data-control disclosure"
-          ]
+          "supports": ["provider retention notice", "data-control disclosure"]
         },
         {
           "id": "groq-data-controls-v1",
@@ -6903,10 +6643,7 @@
           "evidenceLevel": "official",
           "documentType": "official-page",
           "notes": "Provider-controlled retention and zero-data-retention controls are disclosed before consent; usage metadata remains provider-controlled.",
-          "supports": [
-            "provider retention notice",
-            "data-control disclosure"
-          ]
+          "supports": ["provider retention notice", "data-control disclosure"]
         }
       ]
     },
@@ -6962,11 +6699,7 @@
           "evidenceLevel": "authoritative",
           "documentType": "methodology",
           "notes": "Local-only arithmetic, conversion and productivity methods. User-entered prices, region definitions and transport assumptions are not verified externally.",
-          "supports": [
-            "everyday utility formulas",
-            "rounding and scope limitations",
-            "privacy boundary"
-          ]
+          "supports": ["everyday utility formulas", "rounding and scope limitations", "privacy boundary"]
         }
       ]
     },
@@ -7020,11 +6753,7 @@
           "evidenceLevel": "authoritative",
           "documentType": "methodology",
           "notes": "Local-only arithmetic, conversion and productivity methods. User-entered prices, region definitions and transport assumptions are not verified externally.",
-          "supports": [
-            "everyday utility formulas",
-            "rounding and scope limitations",
-            "privacy boundary"
-          ]
+          "supports": ["everyday utility formulas", "rounding and scope limitations", "privacy boundary"]
         }
       ]
     },
@@ -7079,11 +6808,7 @@
           "evidenceLevel": "authoritative",
           "documentType": "methodology",
           "notes": "Local-only arithmetic, conversion and productivity methods. User-entered prices, region definitions and transport assumptions are not verified externally.",
-          "supports": [
-            "everyday utility formulas",
-            "rounding and scope limitations",
-            "privacy boundary"
-          ]
+          "supports": ["everyday utility formulas", "rounding and scope limitations", "privacy boundary"]
         }
       ]
     },
@@ -7145,11 +6870,7 @@
           "evidenceLevel": "authoritative",
           "documentType": "methodology",
           "notes": "Local-only arithmetic, conversion and productivity methods. User-entered prices, region definitions and transport assumptions are not verified externally.",
-          "supports": [
-            "everyday utility formulas",
-            "rounding and scope limitations",
-            "privacy boundary"
-          ]
+          "supports": ["everyday utility formulas", "rounding and scope limitations", "privacy boundary"]
         }
       ]
     },
@@ -7210,11 +6931,7 @@
           "evidenceLevel": "authoritative",
           "documentType": "methodology",
           "notes": "Local-only arithmetic, conversion and productivity methods. User-entered prices, region definitions and transport assumptions are not verified externally.",
-          "supports": [
-            "everyday utility formulas",
-            "rounding and scope limitations",
-            "privacy boundary"
-          ]
+          "supports": ["everyday utility formulas", "rounding and scope limitations", "privacy boundary"]
         }
       ]
     },
@@ -7274,11 +6991,7 @@
           "evidenceLevel": "authoritative",
           "documentType": "methodology",
           "notes": "Local-only arithmetic, conversion and productivity methods. User-entered prices, region definitions and transport assumptions are not verified externally.",
-          "supports": [
-            "everyday utility formulas",
-            "rounding and scope limitations",
-            "privacy boundary"
-          ]
+          "supports": ["everyday utility formulas", "rounding and scope limitations", "privacy boundary"]
         }
       ]
     },
@@ -7325,11 +7038,7 @@
           "evidenceLevel": "authoritative",
           "documentType": "methodology",
           "notes": "Local-only arithmetic, conversion and productivity methods. User-entered prices, region definitions and transport assumptions are not verified externally.",
-          "supports": [
-            "everyday utility formulas",
-            "rounding and scope limitations",
-            "privacy boundary"
-          ]
+          "supports": ["everyday utility formulas", "rounding and scope limitations", "privacy boundary"]
         }
       ]
     },
@@ -7388,11 +7097,7 @@
           "evidenceLevel": "authoritative",
           "documentType": "methodology",
           "notes": "Local-only arithmetic, conversion and productivity methods. User-entered prices, region definitions and transport assumptions are not verified externally.",
-          "supports": [
-            "everyday utility formulas",
-            "rounding and scope limitations",
-            "privacy boundary"
-          ]
+          "supports": ["everyday utility formulas", "rounding and scope limitations", "privacy boundary"]
         }
       ]
     },
@@ -7438,11 +7143,7 @@
           "evidenceLevel": "authoritative",
           "documentType": "methodology",
           "notes": "Local-only arithmetic, conversion and productivity methods. User-entered prices, region definitions and transport assumptions are not verified externally.",
-          "supports": [
-            "everyday utility formulas",
-            "rounding and scope limitations",
-            "privacy boundary"
-          ]
+          "supports": ["everyday utility formulas", "rounding and scope limitations", "privacy boundary"]
         }
       ]
     },
@@ -8186,9 +7887,7 @@
         "disclaimer": "Draft price tag. KarobarKit does not validate legal-metrology compliance, MRP rules, barcode allocation or product claims.",
         "exportSettings": {
           "baseFilename": "karobarkit-demo-store",
-          "formats": [
-            "pdf"
-          ],
+          "formats": ["pdf"],
           "pageProfile": "label-sheet-a4"
         }
       },
@@ -8208,11 +7907,7 @@
           "evidenceLevel": "authoritative",
           "documentType": "methodology",
           "notes": "Local-first document templates and policy-explicit calculators. User-entered identity, prices, dates and employment assumptions are not verified externally.",
-          "supports": [
-            "document profiles",
-            "declared arithmetic",
-            "local-only execution boundary"
-          ]
+          "supports": ["document profiles", "declared arithmetic", "local-only execution boundary"]
         }
       ]
     },
@@ -8270,9 +7965,7 @@
         "sections": [
           {
             "heading": "Declared items",
-            "lines": [
-              "Sample item × 1"
-            ]
+            "lines": ["Sample item × 1"]
           }
         ],
         "items": [],
@@ -8283,9 +7976,7 @@
         "disclaimer": "Draft delivery challan. It does not file or validate e-way bill requirements, transport permissions, ownership or delivery acceptance.",
         "exportSettings": {
           "baseFilename": "karobarkit-demo-store-india",
-          "formats": [
-            "pdf"
-          ],
+          "formats": ["pdf"],
           "pageProfile": "a4"
         }
       },
@@ -8305,11 +7996,7 @@
           "evidenceLevel": "authoritative",
           "documentType": "methodology",
           "notes": "Local-first document templates and policy-explicit calculators. User-entered identity, prices, dates and employment assumptions are not verified externally.",
-          "supports": [
-            "document profiles",
-            "declared arithmetic",
-            "local-only execution boundary"
-          ]
+          "supports": ["document profiles", "declared arithmetic", "local-only execution boundary"]
         }
       ]
     },
@@ -8383,9 +8070,7 @@
         "disclaimer": "Draft shipping label. It is not carrier-issued, carrier-accepted or proof of dispatch; verify address, service and barcode requirements before use.",
         "exportSettings": {
           "baseFilename": "karobarkit-demo-store",
-          "formats": [
-            "pdf"
-          ],
+          "formats": ["pdf"],
           "pageProfile": "label-4x6"
         }
       },
@@ -8405,11 +8090,7 @@
           "evidenceLevel": "authoritative",
           "documentType": "methodology",
           "notes": "Local-first document templates and policy-explicit calculators. User-entered identity, prices, dates and employment assumptions are not verified externally.",
-          "supports": [
-            "document profiles",
-            "declared arithmetic",
-            "local-only execution boundary"
-          ]
+          "supports": ["document profiles", "declared arithmetic", "local-only execution boundary"]
         }
       ]
     },
@@ -8489,9 +8170,7 @@
         "sections": [
           {
             "heading": "Terms",
-            "lines": [
-              "Confirm availability and delivery before acceptance."
-            ]
+            "lines": ["Confirm availability and delivery before acceptance."]
           }
         ],
         "items": [
@@ -8518,9 +8197,7 @@
         "disclaimer": "Prepared purchase order. It does not place or transmit an order, confirm stock, accept terms or validate tax treatment.",
         "exportSettings": {
           "baseFilename": "karobarkit-demo-store",
-          "formats": [
-            "pdf"
-          ],
+          "formats": ["pdf"],
           "pageProfile": "a4"
         }
       },
@@ -8540,11 +8217,7 @@
           "evidenceLevel": "authoritative",
           "documentType": "methodology",
           "notes": "Local-first document templates and policy-explicit calculators. User-entered identity, prices, dates and employment assumptions are not verified externally.",
-          "supports": [
-            "document profiles",
-            "declared arithmetic",
-            "local-only execution boundary"
-          ]
+          "supports": ["document profiles", "declared arithmetic", "local-only execution boundary"]
         }
       ]
     },
@@ -8616,9 +8289,7 @@
         "sections": [
           {
             "heading": "Featured",
-            "lines": [
-              "Sample item · ₹100 · Fresh today"
-            ]
+            "lines": ["Sample item · ₹100 · Fresh today"]
           }
         ],
         "items": [],
@@ -8629,9 +8300,7 @@
         "disclaimer": "Menu template. It does not publish or host a live menu, verify prices, allergens or regulatory claims.",
         "exportSettings": {
           "baseFilename": "karobarkit-demo-caf",
-          "formats": [
-            "pdf"
-          ],
+          "formats": ["pdf"],
           "pageProfile": "a4"
         }
       },
@@ -8651,11 +8320,7 @@
           "evidenceLevel": "authoritative",
           "documentType": "methodology",
           "notes": "Local-first document templates and policy-explicit calculators. User-entered identity, prices, dates and employment assumptions are not verified externally.",
-          "supports": [
-            "document profiles",
-            "declared arithmetic",
-            "local-only execution boundary"
-          ]
+          "supports": ["document profiles", "declared arithmetic", "local-only execution boundary"]
         }
       ]
     },
@@ -8721,9 +8386,7 @@
         "disclaimer": "Declared wage slip. It does not calculate statutory payroll, benefits, deductions, minimum wages or employment entitlement by default.",
         "exportSettings": {
           "baseFilename": "karobarkit-demo-store",
-          "formats": [
-            "pdf"
-          ],
+          "formats": ["pdf"],
           "pageProfile": "thermal-80"
         }
       },
@@ -8743,11 +8406,7 @@
           "evidenceLevel": "authoritative",
           "documentType": "methodology",
           "notes": "Local-first document templates and policy-explicit calculators. User-entered identity, prices, dates and employment assumptions are not verified externally.",
-          "supports": [
-            "document profiles",
-            "declared arithmetic",
-            "local-only execution boundary"
-          ]
+          "supports": ["document profiles", "declared arithmetic", "local-only execution boundary"]
         },
         {
           "id": "ministry-labour-employment-india-home",
@@ -8828,9 +8487,7 @@
         "disclaimer": "Declared rent receipt. It does not establish HRA eligibility, payment proof, tenancy rights or landlord/tenant identity.",
         "exportSettings": {
           "baseFilename": "sample-landlord",
-          "formats": [
-            "pdf"
-          ],
+          "formats": ["pdf"],
           "pageProfile": "a4"
         }
       },
@@ -8850,11 +8507,7 @@
           "evidenceLevel": "authoritative",
           "documentType": "methodology",
           "notes": "Local-first document templates and policy-explicit calculators. User-entered identity, prices, dates and employment assumptions are not verified externally.",
-          "supports": [
-            "document profiles",
-            "declared arithmetic",
-            "local-only execution boundary"
-          ]
+          "supports": ["document profiles", "declared arithmetic", "local-only execution boundary"]
         },
         {
           "id": "income-tax-department-india-home",
@@ -8922,11 +8575,7 @@
           "evidenceLevel": "authoritative",
           "documentType": "methodology",
           "notes": "Local-first document templates and policy-explicit calculators. User-entered identity, prices, dates and employment assumptions are not verified externally.",
-          "supports": [
-            "document profiles",
-            "declared arithmetic",
-            "local-only execution boundary"
-          ]
+          "supports": ["document profiles", "declared arithmetic", "local-only execution boundary"]
         }
       ]
     },
@@ -8982,11 +8631,7 @@
           "evidenceLevel": "authoritative",
           "documentType": "methodology",
           "notes": "Local-first document templates and policy-explicit calculators. User-entered identity, prices, dates and employment assumptions are not verified externally.",
-          "supports": [
-            "document profiles",
-            "declared arithmetic",
-            "local-only execution boundary"
-          ]
+          "supports": ["document profiles", "declared arithmetic", "local-only execution boundary"]
         }
       ]
     },
@@ -9024,11 +8669,7 @@
             "description": "Wheat and meslin",
             "kind": "goods",
             "chapter": "10",
-            "keywords": [
-              "wheat",
-              "grain",
-              "cereal"
-            ]
+            "keywords": ["wheat", "grain", "cereal"]
           }
         ],
         "classificationNotice": "Reference search only. Do not treat a match as a classification, rate, eligibility or filing decision."

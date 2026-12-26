@@ -332,7 +332,11 @@ export function AIAssistantForm({ kind, tool }: AIAssistantFormProps) {
               <Button type="button" variant="secondary" onClick={() => void copyDraft()}>
                 Copy ideas
               </Button>
-              <Button type="button" variant="ghost" onClick={() => downloadDraft(kind, result, editableDraft)}>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => downloadDraft(kind, result, editableDraft)}
+              >
                 Download CSV
               </Button>
             </div>

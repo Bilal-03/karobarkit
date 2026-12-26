@@ -12,12 +12,12 @@ test.describe('everyday utilities wave', () => {
 
   test('publishes the new directory categories and keeps the feature flag explicit', async ({ page }) => {
     await page.goto('/categories/daily-utilities');
-    await expect(page.getByText(/\d+ published tools? in this category/)).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Percentage Calculator' })).toBeVisible();
+    await expect(page).toHaveURL(/\/tools\?group=files-utilities/);
     await expect(page.getByRole('heading', { name: 'Password Toolkit' })).toBeVisible();
 
     await page.goto('/categories/retail-logistics');
-    await expect(page.getByText(/\d+ published tools? in this category/)).toBeVisible();
+    await expect(page).toHaveURL(/\/tools\?group=pricing-business/);
+    await expect(page.getByRole('heading', { name: 'Percentage Calculator' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Volumetric Weight Calculator' })).toBeVisible();
   });
 
@@ -50,7 +50,7 @@ test.describe('everyday utilities wave', () => {
     await field(page, 'Task').fill('Call the supplier');
     await page.getByRole('button', { name: 'Add task' }).click();
     await expect(page.getByText('Call the supplier')).toBeVisible();
-    await expect(page.getByText('0.00%')).toBeVisible();
+    await expect(page.getByText('0%')).toBeVisible();
     for (const privateText of ['Hello दुनिया', 'Call the supplier']) {
       expect(requests.join(' ')).not.toContain(privateText);
       expect(requests.join(' ')).not.toContain(encodeURIComponent(privateText));

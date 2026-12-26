@@ -7,9 +7,9 @@ interface CategoryRouteProps {
 }
 
 export function generateStaticParams() {
-  return [
-    ...new Set([...taskGroups.map((group) => group.id), ...Object.keys(LEGACY_CATEGORY_TO_GROUP)]),
-  ].map((slug) => ({ slug }));
+  return [...new Set([...taskGroups.map((group) => group.id), ...Object.keys(LEGACY_CATEGORY_TO_GROUP)])].map(
+    (slug) => ({ slug }),
+  );
 }
 
 export default async function CategoryPage({ params }: CategoryRouteProps) {

@@ -59,14 +59,7 @@
         "reviewRequired": true,
         "provider": "groq",
         "redactedFields": [],
-        "transmittedFields": [
-          "businessType",
-          "location",
-          "language",
-          "tone",
-          "keywords",
-          "avoid"
-        ]
+        "transmittedFields": ["businessType", "location", "language", "tone", "keywords", "avoid"]
       },
       "providerAttempted": true
     }
@@ -132,14 +125,7 @@
         "reviewRequired": true,
         "provider": "groq",
         "redactedFields": [],
-        "transmittedFields": [
-          "businessType",
-          "location",
-          "language",
-          "tone",
-          "keywords",
-          "avoid"
-        ]
+        "transmittedFields": ["businessType", "location", "language", "tone", "keywords", "avoid"]
       },
       "providerAttempted": true
     }
@@ -205,14 +191,7 @@
         "reviewRequired": true,
         "provider": "groq",
         "redactedFields": [],
-        "transmittedFields": [
-          "businessType",
-          "location",
-          "language",
-          "tone",
-          "keywords",
-          "avoid"
-        ]
+        "transmittedFields": ["businessType", "location", "language", "tone", "keywords", "avoid"]
       },
       "providerAttempted": true
     }
@@ -641,9 +620,7 @@
         "kind": "startup-cost-estimator",
         "title": "Home-Based Food Brand Startup Cost Draft",
         "summary": "The draft outlines the initial capital needed for a home-based food brand in Bengaluru, based on one-time equipment and branding costs, monthly operating expenses, a one-month runway, and a 10% contingency, with an estimated funding requirement of 22,000.",
-        "suggestions": [
-          "Consider reviewing local permits and health regulations for food production."
-        ],
+        "suggestions": ["Consider reviewing local permits and health regulations for food production."],
         "sections": [
           {
             "heading": "Initial Capital",

@@ -110,7 +110,13 @@ function sortByGroupOrder(tools: readonly Tool[], groupId: TaskGroup) {
   });
 }
 
-function matchesDecisionWorkbench(query: string, group: string, kind: string, execution: string, regulated: string) {
+function matchesDecisionWorkbench(
+  query: string,
+  group: string,
+  kind: string,
+  execution: string,
+  regulated: string,
+) {
   if (group !== 'all' && group !== 'pricing-business') return false;
   if (kind !== 'all' && kind !== 'comparison') return false;
   if (execution === 'network') return false;
@@ -227,7 +233,11 @@ export function LiveToolSearch({
 
   useEffect(() => {
     if (variant === 'home' || variant === 'not-found') return;
-    updateSearchUrl({ query, kind, execution, regulated, group }, variant === 'directory', historyModeRef.current);
+    updateSearchUrl(
+      { query, kind, execution, regulated, group },
+      variant === 'directory',
+      historyModeRef.current,
+    );
     historyModeRef.current = 'replace';
   }, [group, execution, kind, query, regulated, variant]);
 
@@ -256,11 +266,7 @@ export function LiveToolSearch({
     return (
       <>
         <nav className="task-chips" aria-label="Tool categories">
-          <button
-            type="button"
-            aria-pressed={group === 'all'}
-            onClick={() => handleGroupChange('all')}
-          >
+          <button type="button" aria-pressed={group === 'all'} onClick={() => handleGroupChange('all')}>
             All tools
           </button>
           {taskGroups.map((item) => (

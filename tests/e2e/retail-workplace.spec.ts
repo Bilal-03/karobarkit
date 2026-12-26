@@ -27,18 +27,20 @@ test.describe('retail, documents and workplace operations wave', () => {
     test.skip(!waveEnabled, 'Run this suite with retail-workplace-wave enabled.');
   });
 
-  test('publishes the new tools in their intended categories', async ({ page }) => {
+  test('publishes the new tools in their unified categories', async ({ page }) => {
     await page.goto('/categories/retail-logistics');
+    await expect(page).toHaveURL(/\/tools\?group=pricing-business/);
+
+    await page.goto('/tools?group=billing-documents');
     await expect(page.getByRole('heading', { name: 'Price Tag Generator' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Purchase Order Generator' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Shipping Label Generator' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Wage Slip Generator' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Menu Generator' })).toBeVisible();
 
     await page.goto('/categories/hr-salary');
-    await expect(page.getByRole('heading', { name: 'Wage Slip Generator' })).toBeVisible();
+    await expect(page).toHaveURL(/\/tools\?group=gst-salary/);
     await expect(page.getByRole('heading', { name: 'Notice Period Calculator' })).toBeVisible();
-
-    await page.goto('/categories/marketing-digital');
-    await expect(page.getByRole('heading', { name: 'Menu Generator' })).toBeVisible();
   });
 
   test('generates a declared price tag on desktop', async ({ page }, testInfo) => {
@@ -47,6 +49,8 @@ test.describe('retail, documents and workplace operations wave', () => {
     await expect(page.locator('form[data-interactive="true"]')).toBeVisible();
     await page.getByRole('textbox', { name: 'Business name' }).fill('Shop');
     await page.getByRole('textbox', { name: 'Product name' }).fill('Notebook');
+    await page.getByRole('spinbutton', { name: 'MRP' }).fill('1000');
+    await page.getByRole('spinbutton', { name: 'Offer price' }).fill('900');
     await page.getByRole('button', { name: 'Generate price tag' }).click();
     await expect(page.getByText('Price Tag', { exact: true })).toBeVisible();
     await expect(page.getByText('Draft', { exact: true }).first()).toBeVisible();
@@ -70,6 +74,8 @@ test.describe('retail, documents and workplace operations wave', () => {
     await expect(page.locator('form[data-interactive="true"]')).toBeVisible({ timeout: 30_000 });
     await page.getByRole('textbox', { name: 'Business name' }).fill('दुकान');
     await page.getByRole('textbox', { name: 'Product name' }).fill('मसाला चाय');
+    await page.getByRole('spinbutton', { name: 'MRP' }).fill('100');
+    await page.getByRole('spinbutton', { name: 'Offer price' }).fill('90');
     await page.getByRole('textbox', { name: 'Barcode value (optional)' }).fill('SKU-2026-001');
 
     const expectedDimensions: Record<string, [number, number]> = {
@@ -104,6 +110,7 @@ test.describe('retail, documents and workplace operations wave', () => {
     await page.getByRole('textbox', { name: 'Business name' }).fill('अपना कैफ़े');
     await page.getByRole('button', { name: 'Next', exact: true }).click();
     await openDocumentOptions(page);
+    await page.getByRole('textbox', { name: 'Section heading' }).fill('चाय');
     await page.getByRole('textbox', { name: 'Item 1 name' }).fill('मसाला चाय');
     await page.getByRole('checkbox', { name: 'Prepare an optional QR destination' }).check();
     await page.getByRole('textbox', { name: 'Menu URL' }).fill('https://example.com/menu');

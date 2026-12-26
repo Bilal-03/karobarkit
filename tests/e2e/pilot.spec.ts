@@ -2,13 +2,13 @@ import { expect, test } from '@playwright/test';
 
 test.setTimeout(90_000);
 
-test('freelancer entry keeps the wider toolkit accessible', async ({ page }) => {
+test('billing workflow link keeps the wider toolkit accessible', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'From quotation to payment receipt.' })).toBeVisible();
-  await page.getByRole('link', { name: 'See the workflow' }).click();
-  await expect(page.getByRole('heading', { name: 'One job. Less repeated paperwork.' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Browse the full business toolkit' })).toBeVisible();
-  await page.getByRole('link', { name: 'Prepare a quotation', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Everyday business, made simpler.' })).toBeVisible();
+  await page.getByRole('link', { name: /3-step Quote → Invoice → Receipt workflow/ }).click();
+  await expect(page).toHaveURL(/\/tools\?group=billing-documents#workflow/);
+  await expect(page.getByRole('region', { name: 'Three-step billing workflow' })).toBeVisible();
+  await page.getByRole('link', { name: /1\. Quotation/ }).click();
   await expect(page.locator('form[data-interactive="true"]')).toBeVisible();
 });
 

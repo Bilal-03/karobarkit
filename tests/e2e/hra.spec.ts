@@ -4,7 +4,7 @@ test.describe('Phase 4 HRA controlled beta', () => {
   test('calculates a policy-scoped illustration and shows the review boundary', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-10-30T12:00:00Z'));
     await page.goto('/tools/hra-calculator');
-    await expect(page.getByText(/Using bundled reference rates/)).toBeVisible();
+    await expect(page.getByText(/Reference rules · last reviewed/)).toBeVisible();
     await expect(page.locator('form[data-interactive="true"]')).toBeVisible({ timeout: 30_000 });
     await page.getByRole('button', { name: 'Fill example' }).click();
     await page.getByRole('button', { name: 'Calculate HRA exemption' }).click();

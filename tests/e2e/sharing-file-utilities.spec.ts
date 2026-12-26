@@ -20,10 +20,12 @@ test.describe('sharing and file utilities wave', () => {
 
   test('publishes QR, marketing and file categories behind the wave flag', async ({ page }) => {
     await page.goto('/categories/marketing-digital');
+    await expect(page).toHaveURL(/\/tools\?group=qr-marketing/);
     await expect(page.getByRole('heading', { name: 'WhatsApp Link Generator' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Email Signature Generator' })).toBeVisible();
 
     await page.goto('/categories/media-files');
+    await expect(page).toHaveURL(/\/tools\?group=files-utilities/);
     await expect(page.getByRole('heading', { name: 'Photo Resizer & Compressor' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'PDF Merge & Split' })).toBeVisible();
   });

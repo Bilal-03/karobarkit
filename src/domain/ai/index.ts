@@ -177,8 +177,7 @@ export const AI_DRAFT_JSON_SCHEMA = {
       type: 'array',
       maxItems: 12,
       items: { type: 'string' },
-      description:
-        'Distinct candidate business names; never factual claims of availability or approval.',
+      description: 'Distinct candidate business names; never factual claims of availability or approval.',
     },
     sections: {
       type: 'array',

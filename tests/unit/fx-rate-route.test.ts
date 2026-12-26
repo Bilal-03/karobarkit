@@ -30,13 +30,14 @@ describe('/api/fx-rate proxy route', () => {
       const csv = (rows: string) => `TIME_PERIOD,OBS_VALUE\n${rows}`;
       vi.stubGlobal(
         'fetch',
-        vi.fn(async (url: string | URL) =>
-          new Response(
-            String(url).includes('.INR.')
-              ? csv('2026-10-28,92\n2026-10-29,93')
-              : csv('2026-10-28,1.08\n2026-10-30,1.09'),
-            { status: 200 },
-          ),
+        vi.fn(
+          async (url: string | URL) =>
+            new Response(
+              String(url).includes('.INR.')
+                ? csv('2026-10-28,92\n2026-10-29,93')
+                : csv('2026-10-28,1.08\n2026-10-30,1.09'),
+              { status: 200 },
+            ),
         ),
       );
       const res = await GET(new NextRequest('http://localhost/api/fx-rate?from=INR&to=USD'));
@@ -56,13 +57,14 @@ describe('/api/fx-rate proxy route', () => {
     try {
       vi.stubGlobal(
         'fetch',
-        vi.fn(async (url: string | URL) =>
-          new Response(
-            String(url).includes('.INR.')
-              ? 'TIME_PERIOD,OBS_VALUE\n2026-10-28,92'
-              : 'TIME_PERIOD,OBS_VALUE\n2026-10-29,1.09',
-            { status: 200 },
-          ),
+        vi.fn(
+          async (url: string | URL) =>
+            new Response(
+              String(url).includes('.INR.')
+                ? 'TIME_PERIOD,OBS_VALUE\n2026-10-28,92'
+                : 'TIME_PERIOD,OBS_VALUE\n2026-10-29,1.09',
+              { status: 200 },
+            ),
         ),
       );
       const res = await GET(new NextRequest('http://localhost/api/fx-rate?from=INR&to=USD'));

@@ -27,10 +27,7 @@
   "liveAIRequests": 12,
   "liveProviderOutputs": 9,
   "fallbackOutputs": 3,
-  "publicBrowserCompletedExampleJourneys": [
-    "cagr-calculator",
-    "roi-calculator"
-  ],
+  "publicBrowserCompletedExampleJourneys": ["cagr-calculator", "roi-calculator"],
   "coverageVerdicts": {
     "LIMITED": 72,
     "BLOCKED": 7,
